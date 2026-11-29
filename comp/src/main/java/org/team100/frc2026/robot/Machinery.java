@@ -102,7 +102,7 @@ public class Machinery implements AutoCloseable {
                 new CurrentLimit(45, 22.5));
         Gyro gyro = GyroFactory.get(
                 driveLog, m_swerveKinodynamics, m_modules);
-        FieldTagMap layout = FieldTagMap.getLayout();
+        FieldTagMap layout = new FieldTagMap();
         symmetry = FieldSymmetry.get(
                 layout.length(), layout.width(), MatchState::getAlliance);
         SwerveLocal swerveLocal = new SwerveLocal(

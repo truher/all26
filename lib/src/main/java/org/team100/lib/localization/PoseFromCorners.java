@@ -12,7 +12,11 @@ import org.opencv.core.TermCriteria;
 import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Distortion;
 import org.team100.lib.camera.Intrinsic;
+import org.team100.lib.localization.network.BlipWithCorners;
+import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.linalg.MatBuilder;
+import org.wpilib.math.util.Nat;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimator;
 import org.wpilib.vision.camera.OpenCvLoader;
 
@@ -23,6 +27,18 @@ import org.wpilib.vision.camera.OpenCvLoader;
  * doing the pose estimation on the Raspberry Pi.
  */
 public class PoseFromCorners {
+    private static final boolean DEBUG = true;
+    /**
+     * The apriltag estimator produces poses with "z into the page", and we want to
+     * return poses with the normal facing the other way, rotated around Y, and then
+     * rotated again so that x is the normal, yielding this rotation matrix.
+     */
+    private static final Transform3d FIX_NORMAL = new Transform3d(0, 0, 0, new Rotation3d(
+            MatBuilder.fill(Nat.N3(), Nat.N3(),
+                    0, 1, 0, //
+                    0, 0, -1, //
+                    -1, 0, 0)));
+
     private static final double TAG_SIZE_M = 0.1651;
 
     static {
@@ -32,6 +48,7 @@ public class PoseFromCorners {
             throw new RuntimeException(e);
         }
     }
+    /** Corners in UV plane. */
     private static final MatOfPoint2f CORNERS_FOR_HOMOGRAPHY = new MatOfPoint2f(
             new Point(-1, 1),
             new Point(1, 1),
@@ -45,11 +62,12 @@ public class PoseFromCorners {
     }
 
     /**
-     * Compute the pose based on the corners, with distortion correction.
+     * Camera-to-tag, based on the corners, with distortion correction.
      * 
-     * This is the "z on the axis" camera coordinate pose.
+     * This yields the tag pose in the camera frame, where the lens is pointing
+     * along the +z axis, and the tag normal is "out of the page" along the +x axis.
      */
-    public Transform3d pose(Camera camera, double[] detectedCorners) {
+    Transform3d pose(Camera camera, double[] detectedCorners) {
         double[] corners = correctedCorners(camera, detectedCorners);
         double[] homography = getOpenCvHomographyArray(corners);
         AprilTagPoseEstimator estimator = estimators.computeIfAbsent(
@@ -57,14 +75,32 @@ public class PoseFromCorners {
         return estimator.estimate(homography, corners);
     }
 
+    /**
+     * Camera-to-tag
+     * 
+     * This yields the tag pose in the camera frame, where the lens is pointing
+     * along the +z axis, and the tag normal is "out of the page" along the +x axis.
+     */
+    public Transform3d pose(Camera camera, BlipWithCorners blip) {
+        float[] corners = blip.getCorners();
+        double[] dCorners = new double[corners.length];
+        for (int i = 0; i < corners.length; ++i) {
+            dCorners[i] = corners[i];
+        }
+        return pose(camera, dCorners).plus(FIX_NORMAL);
+    }
+
     private AprilTagPoseEstimator makeEstimator(Camera camera) {
         Intrinsic i = Intrinsic.get(camera);
+        if (DEBUG) {
+            System.out.printf("intrinsic %s\n", i);
+        }
         AprilTagPoseEstimator.Config conf = new AprilTagPoseEstimator.Config(
                 TAG_SIZE_M, i.fx(), i.fy(), i.cx(), i.cy());
         return new AprilTagPoseEstimator(conf);
     }
 
-    private double[] getOpenCvHomographyArray(double[] corners) {
+    static double[] getOpenCvHomographyArray(double[] corners) {
         MatOfPoint2f dstPoints = new MatOfPoint2f(
                 new Point(corners[0], corners[1]),
                 new Point(corners[2], corners[3]),

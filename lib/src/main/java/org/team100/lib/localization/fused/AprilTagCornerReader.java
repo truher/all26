@@ -2,15 +2,12 @@ package org.team100.lib.localization.fused;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.function.Supplier;
 
 import org.team100.lib.localization.AprilTagFilter;
 import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.localization.network.BlipWithCorners;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.network.CameraReader;
-import org.wpilib.driverstation.Alliance;
 import org.wpilib.util.struct.StructBuffer;
 
 /**
@@ -37,12 +34,12 @@ public class AprilTagCornerReader implements VisionMeasurementSource {
      * Read all pending input, convert into measurements, filter unreliable input,
      * return a list of measurements.
      */
-    @Override 
+    @Override
     public List<VisionMeasurement> read() {
         return m_filter.filter(readAll());
     }
 
-    @Override 
+    @Override
     public void truncate() {
         m_reader.truncate();
     }

@@ -35,6 +35,7 @@ import org.team100.lib.uncertainty.IsotropicNoiseSE2;
 import org.team100.lib.util.StrUtil;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Quaternion;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Transform3d;
@@ -153,12 +154,8 @@ public class TestUtil {
     }
 
     public static void verify(Transform3d expected, Transform3d actual) {
-        assertEquals(expected.getX(), actual.getX(), 1e-3, " x");
-        assertEquals(expected.getY(), actual.getY(), 1e-3, " y");
-        assertEquals(expected.getZ(), actual.getZ(), 1e-3, " z");
-        assertEquals(expected.getRotation().getX(), actual.getRotation().getX(), 1e-3, " rot x");
-        assertEquals(expected.getRotation().getY(), actual.getRotation().getY(), 1e-3, " rot y");
-        assertEquals(expected.getRotation().getZ(), actual.getRotation().getZ(), 1e-3, " rot z");
+        verify(expected.getTranslation(), actual.getTranslation());
+        verify(expected.getRotation(), actual.getRotation());
     }
 
     public static void verify(Twist2d t, Matrix<N3, N1> v) {
@@ -268,9 +265,11 @@ public class TestUtil {
     }
 
     public static void verify(Rotation3d expected, Rotation3d actual) {
-        double d = expected.getQuaternion().norm() * actual.getQuaternion().norm();
-        double dot = expected.getQuaternion().dot(actual.getQuaternion());
-        assertTrue(Math.abs(Math.abs(dot) - d) < 1e-3, StrUtil.rotStr(actual));
+        Quaternion eq = expected.getQuaternion();
+        Quaternion aq = actual.getQuaternion();
+        double d = eq.norm() * aq.norm();
+        double dot = eq.dot(aq);
+        assertTrue(Math.abs(Math.abs(dot) - d) < 1e-3, String.format("expected %s actual %s", eq, aq));
     }
 
     public static void print(Pose3d p) {

@@ -1,10 +1,13 @@
 package org.team100.lib.camera;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.team100.lib.localization.gtsam.Geometry;
+import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.network.BlipWithCorners;
 import org.team100.lib.uncertainty.NoisyTransform3d;
+import org.team100.lib.util.StrUtil;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -15,18 +18,27 @@ import gtsam.GenericProjectionFactor3;
 import gtsam.Key;
 import gtsam.LevenbergMarquardtOptimizer;
 import gtsam.LevenbergMarquardtParams;
+import gtsam.LevenbergMarquardtParams.VerbosityLM;
 import gtsam.Marginals;
+import gtsam.Matrix3;
 import gtsam.NonlinearFactorGraph;
+import gtsam.NonlinearOptimizerParams.Verbosity;
 import gtsam.Point2;
 import gtsam.Point3;
 import gtsam.Pose3;
 import gtsam.PriorFactor;
+import gtsam.Rot3;
 import gtsam.Values;
 import gtsam.Vector;
 import gtsam.shared_ptr;
 import gtsam.noiseModel.Isotropic;
 
+/**
+ * ALERT! ALERT! This uses the actual camera orientation, with z down the
+ * barrel, instead of the x-down-the-barrel thing we've done the past few years.
+ */
 public class GtsamOffsetSolver {
+    private static final boolean DEBUG = false;
     private final shared_ptr<Isotropic> m_pixelNoise;
     private final shared_ptr<Isotropic> m_posePriorNoise;
     private final Translation3d[] m_landmarks;
@@ -34,14 +46,17 @@ public class GtsamOffsetSolver {
     public GtsamOffsetSolver() {
         m_pixelNoise = Isotropic.Sigma(2, 0.5);
         m_posePriorNoise = Isotropic.Sigma(6, 100.0);
-        m_landmarks = landmarks();
+        // Tag normal pointing along -x facing the camera at the origin.
+        FieldTag100 tag = new FieldTag100(100, 0.1651,
+                new Pose3d(new Translation3d(), new Rotation3d(0, 0, Math.PI)));
+        m_landmarks = tag.corners();
     }
 
     /**
      * Return the transform from camera to tag.
      * 
-     * This uses the actual camera orientation, with z down the barrel,
-     * instead of the x-down-the-barrel thing we've done the past few years.
+     * ALERT! ALERT! This uses the actual camera orientation, with z down the
+     * barrel, instead of the x-down-the-barrel thing we've done the past few years.
      * 
      * @param blips list of sightings of the same tag by the same camera.
      */
@@ -76,15 +91,41 @@ public class GtsamOffsetSolver {
 
         LevenbergMarquardtParams params = new LevenbergMarquardtParams();
         params.setCeresDefaults();
+        if (DEBUG) {
+            params.setVerbosity(Verbosity.TERMINATION);
+            params.setVerbosityLM(VerbosityLM.SUMMARY);
+        }
         LevenbergMarquardtOptimizer optimizer = new LevenbergMarquardtOptimizer(
                 graph, values, params);
         Values result = optimizer.optimize();
 
         Pose3 resultPose = result.atPose3(pose);
+        if (DEBUG) {
+            Point3 t = resultPose.translation();
+            System.out.printf("GTSAM T(%6.3f %6.3f %6.3f)\n",
+                    t.x(), t.y(), t.z());
+            Rot3 rot = resultPose.rotation();
+            System.out.printf("GTSAM R(%6.3f %6.3f %6.3f)\n",
+                    rot.roll(), rot.pitch(), rot.yaw());
+            Matrix3 m = rot.matrix();
+            System.out.println("GTSAM M:");
+            System.out.printf("%6.3f %6.3f %6.3f\n",
+                    m.at(0, 0), m.at(0, 1), m.at(0, 2));
+            System.out.printf("%6.3f %6.3f %6.3f\n",
+                    m.at(1, 0), m.at(1, 1), m.at(1, 2));
+            System.out.printf("%6.3f %6.3f %6.3f\n",
+                    m.at(2, 0), m.at(2, 1), m.at(2, 2));
+        }
         // Pose of the camera relative to the tag at the origin.
         Pose3d resultPose3d = Geometry.toPose3d(resultPose);
+        if (DEBUG) {
+            System.out.printf("resultPose3d %s\n", StrUtil.poseStr(resultPose3d));
+        }
         // Transform from camera to the tag at the origin.
         Transform3d transform = new Transform3d(resultPose3d, new Pose3d());
+        if (DEBUG) {
+            System.out.printf("transform %s\n", StrUtil.toStr(transform));
+        }
 
         // Standard deviation of the camera pose.
         Marginals marginals = Marginals.QR(graph, result);
@@ -103,6 +144,8 @@ public class GtsamOffsetSolver {
             shared_ptr<Cal3DS2> K,
             NonlinearFactorGraph graph,
             float[] corners) {
+        if (DEBUG)
+            System.out.printf("addFrame %s\n", Arrays.toString(corners));
         Translation3d l0 = m_landmarks[0];
         graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
                 key, new Point3(l0.getX(), l0.getY(), l0.getZ()),
@@ -123,23 +166,6 @@ public class GtsamOffsetSolver {
                 key, new Point3(l3.getX(), l3.getY(), l3.getZ()),
                 new Point2(corners[6], corners[7]),
                 K, m_pixelNoise, false));
-    }
-
-    /** Landmarks in the NWY YZ plane, which is the "zero" rotation */
-    static Translation3d[] landmarks() {
-        Pose3d center = new Pose3d();
-        // this is the normal FRC tag size, 16.51 cm.
-        double marker_length = 0.1651;
-        double H = marker_length / 2;
-        Transform3d LL = new Transform3d(0, H, -H, Rotation3d.ZERO);
-        Transform3d LR = new Transform3d(0, -H, -H, Rotation3d.ZERO);
-        Transform3d UR = new Transform3d(0, -H, H, Rotation3d.ZERO);
-        Transform3d UL = new Transform3d(0, H, H, Rotation3d.ZERO);
-        return new Translation3d[] {
-                center.transformBy(LL).getTranslation(),
-                center.transformBy(LR).getTranslation(),
-                center.transformBy(UR).getTranslation(),
-                center.transformBy(UL).getTranslation() };
     }
 
 }

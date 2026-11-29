@@ -3,8 +3,7 @@ package org.team100.lib.localization;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
-import org.team100.lib.localization.network.Blip;
-
+import org.team100.lib.testing.TestUtil;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -46,35 +45,28 @@ class PanTiltOffsetTest {
     @Test
     void testZeroOffset() {
         Transform3d cameraInRobot = new Transform3d(
-                new Translation3d(),
-                new Rotation3d());
+                new Translation3d(), new Rotation3d());
 
         // gyro input
         Rotation3d robotRotationInFieldCoordsFromGyro = new Rotation3d(0, 0, Math.PI / 4);
 
-        // we use the camera rotation to fix up the camera input
-        // note the order here.
+        // this is x-fwd, not camera z-fwd
         Rotation3d cameraRotationInField = cameraInRobot.getRotation()
                 .rotateBy(robotRotationInFieldCoordsFromGyro);
+        TestUtil.verify(new Rotation3d(0, 0, Math.PI / 4), cameraRotationInField);
 
         // camera input; we ignore the rotation from the camera.
         Translation3d tagTranslationInCamera = new Translation3d(Math.sqrt(2), 0, 0);
 
         // lookup the tag pose
-        Pose3d tagInField = new Pose3d(1, 1, 0, new Rotation3d(0, 0, 0));
+        Pose3d tagInField = new Pose3d(1, 1, 0, new Rotation3d(0, 0, Math.PI));
 
-        // don't trust the camera-derived rotation, calculate it instead from the gyro
         Rotation3d tagRotationInCamera = PoseEstimationHelper.tagRotationInCamera(
-                tagInField.getRotation(),
-                cameraRotationInField);
+                tagInField.getRotation(), cameraRotationInField);
+        TestUtil.verify(new Rotation3d(0, 0, 3 * Math.PI / 4), tagRotationInCamera);
 
-        // check that the derived tag rotation is correct
-        assertEquals(-Math.PI / 4, tagRotationInCamera.getZ(), DELTA);
-
-        // now we have the corrected camera view
         Transform3d tagInCamera = new Transform3d(
-                tagTranslationInCamera,
-                tagRotationInCamera);
+                tagTranslationInCamera, tagRotationInCamera);
 
         // apply the inverted camera transform to the tag to get the camera pose
         Pose3d cameraInField = PoseEstimationHelper.cameraInField(tagInField, tagInCamera);
@@ -533,211 +525,6 @@ class PanTiltOffsetTest {
         assertEquals(0, robotInField.getRotation().getX(), DELTA);
         assertEquals(0, robotInField.getRotation().getY(), DELTA);
         assertEquals(-3.0 * Math.PI / 4, robotInField.getRotation().getZ(), DELTA);
-    }
-
-    /**
-     * semi-realistic example with blip input
-     * tag is at R(0,0,PI)t(1,4,1)
-     * robot is at R(0,0,-3PI/4)t(3,3,0)
-     * camera offset is R(0,-PI/4,-PI/4)t(0,-sqrt(2),1)
-     * so tag in camera view should be R(0, PI/4, 0)t(sqrt(2)/2,0-sqrt(2)/2)
-     */
-    @Test
-    void testSemiRealisticExampleWithBlips() {
-        // one meter range (Z forward)
-        // pure tilt
-        Blip blip = new Blip(0, 7,
-                new Transform3d(
-                        new Translation3d(0, Math.sqrt(2) / 2, Math.sqrt(2) / 2),
-                        new Rotation3d(Math.PI / 4, 0, 0)));
-
-        // Translation3d blipTranslation = VisionDataProvider.blipToTranslation(blip);
-        Translation3d tagTranslationInCameraCoords = blip.blipToTransform().getTranslation();
-
-        assertEquals(Math.sqrt(2) / 2, tagTranslationInCameraCoords.getX(), DELTA);
-        assertEquals(0, tagTranslationInCameraCoords.getY(), DELTA);
-        assertEquals(-Math.sqrt(2) / 2, tagTranslationInCameraCoords.getZ(), DELTA);
-
-        // in robot coords the camera rotation is both tilt and pan
-        Transform3d cameraInRobotCoords = new Transform3d(
-                new Translation3d(0, -Math.sqrt(2), 1),
-                new Rotation3d(0, -Math.PI / 4, -Math.PI / 4));
-
-        // gyro input
-        Rotation3d robotRotationInFieldCoordsFromGyro = new Rotation3d(0, 0, -3.0 * Math.PI / 4.0);
-
-        // we use the camera rotation to fix up the camera input
-        // note the order here.
-        Rotation3d cameraRotationInFieldCoords = cameraInRobotCoords.getRotation()
-                .rotateBy(robotRotationInFieldCoordsFromGyro);
-
-        // do we still get the correct pan and tilt values from the combined rotation?
-        // the "normal" order is Tate-Bryant so yaw then pitch then roll.
-        // in field coords the camera rotation is pure tilt
-        assertEquals(0, cameraRotationInFieldCoords.getX(), DELTA);
-        assertEquals(-Math.PI / 4, cameraRotationInFieldCoords.getY(), DELTA);
-        assertEquals(-Math.PI, cameraRotationInFieldCoords.getZ(), DELTA);
-
-        // lookup the tag pose
-        Pose3d tagInFieldCoords = new Pose3d(1, 4, 1, new Rotation3d(0, 0, Math.PI));
-
-        // don't trust the camera-derived rotation, calculate it instead from the gyro
-        Rotation3d tagRotationInCameraCoords = PoseEstimationHelper.tagRotationInCamera(
-                tagInFieldCoords.getRotation(),
-                cameraRotationInFieldCoords);
-
-        // do we get the right tag rotation?
-        // should be positive pitch
-        assertEquals(0, tagRotationInCameraCoords.getX(), DELTA); //
-        assertEquals(Math.PI / 4, tagRotationInCameraCoords.getY(), DELTA);
-        assertEquals(0, tagRotationInCameraCoords.getZ(), DELTA);
-
-        // now we have the corrected camera view
-        Transform3d tagInCameraCoords = new Transform3d(
-                tagTranslationInCameraCoords,
-                tagRotationInCameraCoords);
-
-        // apply the inverted camera transform to the tag to get the camera pose
-        Pose3d cameraInField = PoseEstimationHelper.cameraInField(tagInFieldCoords, tagInCameraCoords);
-        assertEquals(2, cameraInField.getTranslation().getX(), DELTA);
-        assertEquals(4, cameraInField.getTranslation().getY(), DELTA);
-        assertEquals(1, cameraInField.getTranslation().getZ(), DELTA);
-        assertEquals(0, cameraInField.getRotation().getX(), DELTA);
-        assertEquals(-Math.PI / 4, cameraInField.getRotation().getY(), DELTA);
-        assertEquals(-Math.PI, cameraInField.getRotation().getZ(), DELTA);
-
-        // now apply the camera offset to get the robot pose.
-        Pose3d robotInField = cameraInField.transformBy(cameraInRobotCoords.inverse());
-        assertEquals(3, robotInField.getTranslation().getX(), DELTA);
-        assertEquals(3, robotInField.getTranslation().getY(), DELTA);
-        assertEquals(0, robotInField.getTranslation().getZ(), DELTA);
-        assertEquals(0, robotInField.getRotation().getX(), DELTA);
-        assertEquals(0, robotInField.getRotation().getY(), DELTA);
-        assertEquals(-3.0 * Math.PI / 4, robotInField.getRotation().getZ(), DELTA);
-    }
-
-    // configuration: camera offset
-    private Transform3d getCameraOffset(int cameraIdentity /* ignored */) {
-        return new Transform3d(
-                new Translation3d(0, -Math.sqrt(2), 1),
-                new Rotation3d(0, -Math.PI / 4, -Math.PI / 4));
-    }
-
-    /** Returns a tag at (1,4,1) and rotated 180, i.e. in our own scoring area. */
-    private Pose3d tagInFieldCoords(int tagid /* ignored */) {
-        return new Pose3d(1, 4, 1, new Rotation3d(0, 0, Math.PI));
-    }
-
-    /**
-     * semi-realistic example with blip input
-     * tag is at R(0,0,PI)t(1,4,1)
-     * robot is at R(0,0,-3PI/4)t(3,3,0)
-     * camera offset is R(0,-PI/4,-PI/4)t(0,-sqrt(2),1)
-     * so tag in camera view should be R(0, PI/4, 0)t(sqrt(2)/2,0-sqrt(2)/2)
-     */
-    @Test
-    void testSemiRealisticExampleWithBlipsUsingSingleFunction() {
-        // CONFIGURATION
-
-        // in robot coords the camera rotation is both tilt and pan
-        final Transform3d cameraInRobotCoords = getCameraOffset(0); // "camera zero"
-
-        // tag pose
-        final Pose3d tagInFieldCoords = tagInFieldCoords(0); // "tag zero"
-
-        // INPUTS
-
-        // from the network tables listener
-
-        // pure tilt
-        // one meter range (Z forward)
-
-        Blip blip = new Blip(0, 5,
-                new Transform3d(
-                        new Translation3d(0, Math.sqrt(2) / 2, Math.sqrt(2) / 2),
-                        new Rotation3d(Math.PI / 4, 0, 0)));
-
-        // CALCULATIONS
-        Transform3d tagInCameraCoords = blip.blipToTransform();
-
-        Pose3d robotInField = PoseEstimationHelper.robotInField(
-                cameraInRobotCoords,
-                tagInFieldCoords,
-                tagInCameraCoords);
-
-        assertEquals(2, robotInField.getTranslation().getX(), DELTA);
-        assertEquals(3, robotInField.getTranslation().getY(), DELTA);
-        assertEquals(3, robotInField.getTranslation().getZ(), DELTA);
-        assertEquals(Math.PI / 2, robotInField.getRotation().getX(), DELTA);
-        assertEquals(Math.PI / 4, robotInField.getRotation().getY(), DELTA);
-        assertEquals(-Math.PI / 2, robotInField.getRotation().getZ(), DELTA);
-    }
-
-    @Test
-    void testSemiRealisticExampleWithBlipsUsingSingleFunctionUsingCameraRotation() {
-        {
-            // see diagram at the top of the file.
-            // tag pose is R(0)|t(1,1)
-            // robot pose is R(pi/4)|t(0,0)
-            // start with no offset
-            final Transform3d cameraInRobotCoords = new Transform3d(
-                    new Translation3d(0, 0, 0),
-                    new Rotation3d());
-
-            // tag facing 0, at 1,1,0
-            final Pose3d tagInFieldCoords = new Pose3d(1, 1, 0, new Rotation3d(0, 0, 0));
-
-            // unit-square-diagonal range
-            // pan right in camera frame = +y rot
-            Blip blip = new Blip(0, 5,
-                    new Transform3d(
-                            new Translation3d(0, 0, Math.sqrt(2)),
-                            new Rotation3d(0, Math.PI / 4, 0)));
-
-            Transform3d tagInCameraCoords = blip.blipToTransform();
-
-            Pose3d robotInField = PoseEstimationHelper.robotInField(
-                    cameraInRobotCoords,
-                    tagInFieldCoords,
-                    tagInCameraCoords);
-
-            assertEquals(0, robotInField.getTranslation().getX(), DELTA);
-            assertEquals(0, robotInField.getTranslation().getY(), DELTA);
-            assertEquals(0, robotInField.getTranslation().getZ(), DELTA);
-            assertEquals(0, robotInField.getRotation().getX(), DELTA);
-            assertEquals(0, robotInField.getRotation().getY(), DELTA);
-            assertEquals(Math.PI / 4, robotInField.getRotation().getZ(), DELTA);
-        }
-        {
-            // camera tilt
-            final Transform3d cameraInRobot = new Transform3d(
-                    new Translation3d(0, 0, 0),
-                    new Rotation3d(0, -Math.PI / 4, 0)); // tilt 45 up
-
-            // tag facing 0, at 1,0,1
-            final Pose3d tagInField = new Pose3d(1, 0, 1, new Rotation3d(0, 0, 0));
-
-            // unit-square-diagonal range
-            // tag tilts away, we're looking up at it in camera frame = -x rot
-            Blip blip = new Blip(0, 5,
-                    new Transform3d(
-                            new Translation3d(0, 0, Math.sqrt(2)),
-                            new Rotation3d(-Math.PI / 4, 0, 0)));
-
-            Transform3d tagInCamera = blip.blipToTransform();
-
-            Pose3d robotInField = PoseEstimationHelper.robotInField(
-                    cameraInRobot,
-                    tagInField,
-                    tagInCamera);
-
-            assertEquals(0, robotInField.getTranslation().getX(), DELTA);
-            assertEquals(0, robotInField.getTranslation().getY(), DELTA);
-            assertEquals(0, robotInField.getTranslation().getZ(), DELTA);
-            assertEquals(0, robotInField.getRotation().getX(), DELTA);
-            assertEquals(0, robotInField.getRotation().getY(), DELTA);
-            assertEquals(0, robotInField.getRotation().getZ(), DELTA);
-        }
     }
 
 }

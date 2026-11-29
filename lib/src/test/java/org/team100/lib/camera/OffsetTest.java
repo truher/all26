@@ -9,11 +9,11 @@ import org.junit.jupiter.api.Test;
 import org.opencv.core.Mat;
 import org.opencv.imgcodecs.Imgcodecs;
 import org.team100.lib.localization.gtsam.Geometry;
+import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.testing.TestUtil;
 import org.team100.lib.util.ImgUtil;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
-import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
 import org.wpilib.vision.apriltag.AprilTagDetection;
 import org.wpilib.vision.apriltag.AprilTagDetector;
@@ -99,9 +99,12 @@ public class OffsetTest {
             // It should be easy to find.
             assertEquals(0, r.getHamming());
 
+            // The tag is at the origin, facing the camera.
+            FieldTag100 tag = new FieldTag100(100, 0.1651,
+                    new Pose3d(new Translation3d(), new Rotation3d(0, 0, Math.PI)));
+
             // Add a projection factor for each corner.
-            // Translation3d[] landmarks = landmarks();
-            Translation3d[] landmarks = landmarksYZ();
+            Translation3d[] landmarks = tag.corners();
             double[] corners = r.getCorners();
 
             // Take one second of input.
@@ -212,40 +215,6 @@ public class OffsetTest {
                 pose0, new Point3(l3.getX(), l3.getY(), l3.getZ()),
                 new Point2(corners[6], corners[7]),
                 K, px_noise, false));
-    }
-
-    /** Landmarks in the XY plane */
-    Translation3d[] landmarks() {
-        Pose3d center = new Pose3d();
-        // this is the normal FRC tag size, 16.51 cm.
-        double marker_length = 0.1651;
-        double H = marker_length / 2;
-        Transform3d LL = new Transform3d(-H, H, 0, Rotation3d.ZERO);
-        Transform3d LR = new Transform3d(H, H, 0, Rotation3d.ZERO);
-        Transform3d UR = new Transform3d(H, -H, 0, Rotation3d.ZERO);
-        Transform3d UL = new Transform3d(-H, -H, 0, Rotation3d.ZERO);
-        return new Translation3d[] {
-                center.transformBy(LL).getTranslation(),
-                center.transformBy(LR).getTranslation(),
-                center.transformBy(UR).getTranslation(),
-                center.transformBy(UL).getTranslation() };
-    }
-
-    /** Landmarks in the NWU YZ plane, as is typical in an FRC map. */
-    Translation3d[] landmarksYZ() {
-        Pose3d center = new Pose3d();
-        // this is the normal FRC tag size, 16.51 cm.
-        double marker_length = 0.1651;
-        double H = marker_length / 2;
-        Transform3d LL = new Transform3d(0, H, -H, Rotation3d.ZERO);
-        Transform3d LR = new Transform3d(0, -H, -H, Rotation3d.ZERO);
-        Transform3d UR = new Transform3d(0, -H, H, Rotation3d.ZERO);
-        Transform3d UL = new Transform3d(0, H, H, Rotation3d.ZERO);
-        return new Translation3d[] {
-                center.transformBy(LL).getTranslation(),
-                center.transformBy(LR).getTranslation(),
-                center.transformBy(UR).getTranslation(),
-                center.transformBy(UL).getTranslation() };
     }
 
 }

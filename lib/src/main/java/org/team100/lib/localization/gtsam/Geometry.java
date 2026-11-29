@@ -26,6 +26,8 @@ import gtsam.Rot3;
 import gtsam.Vector3;
 
 public class Geometry {
+    private static final boolean DEBUG = false;
+
     public static Pose2 toPose2(Pose2d p) {
         return new Pose2(p.getX(), p.getY(), p.getRotation().getRadians());
     }
@@ -74,6 +76,10 @@ public class Geometry {
                 m.at(0, 0), m.at(0, 1), m.at(0, 2), //
                 m.at(1, 0), m.at(1, 1), m.at(1, 2), //
                 m.at(2, 0), m.at(2, 1), m.at(2, 2));
+        if (DEBUG) {
+            System.out.println("Geometry.toRotation3d()");
+            System.out.println(R);
+        }
         return new Rotation3d(R);
     }
 

@@ -13,8 +13,6 @@ import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Offset;
 import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.state.StateSE2;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.hardware.hal.AllianceStationID;
 import org.wpilib.hardware.hal.HAL;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
@@ -25,7 +23,6 @@ import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
 import org.wpilib.math.linalg.Vector;
 import org.wpilib.math.numbers.N3;
-import org.wpilib.simulation.DriverStationSim;
 
 public class SimulatedTagCornerDetectorTest {
     private static final double DELTA = 0.001;
@@ -38,16 +35,12 @@ public class SimulatedTagCornerDetectorTest {
     @Test
     void testSimple() throws IOException {
         List<Camera> cameras = List.of(Camera.SIM0, Camera.SIM1, Camera.SIM2, Camera.SIM3);
-        FieldTagMap layout = new FieldTagMap(
-                "2025-reefscape.json");
+        FieldTagMap layout = new FieldTagMap("2025-reefscape.json");
         // right in front of tag 7
         SimulatedTagCornerDetector sim = new SimulatedTagCornerDetector(
                 cameras,
                 layout,
                 x -> new StateSE2(new Pose2d(2.6576, 4.0259, Rotation2d.ZERO)));
-        // sim uses alliance from driver station
-        DriverStationSim.setAllianceStationId(AllianceStationID.RED_1);
-        DriverStationSim.notifyNewData();
         sim.run();
     }
 
@@ -122,15 +115,15 @@ public class SimulatedTagCornerDetectorTest {
     void testFrustum() {
         // normalized coordinates here are (1,1), which is outside the FOV.
         assertFalse(SimulatedTagCornerDetector.visible(
-                new Transform3d(new Translation3d(1, 1, 1), new Rotation3d())));
+                new Transform3d(new Translation3d(1, 1, 1), new Rotation3d(0, 0, Math.PI))));
 
         // normalized coordinates are (0.5, 0.5) which is visible.
         assertTrue(SimulatedTagCornerDetector.visible(
-                new Transform3d(new Translation3d(1, 0.5, 0.5), new Rotation3d())));
+                new Transform3d(new Translation3d(1, 0.5, 0.5), new Rotation3d(0, 0, Math.PI))));
 
         // frustum faces forwards only.
         assertFalse(SimulatedTagCornerDetector.visible(
-                new Transform3d(new Translation3d(-1, 0.5, 0.5), new Rotation3d())));
+                new Transform3d(new Translation3d(-1, 0.5, 0.5), new Rotation3d(0, 0, Math.PI))));
     }
 
     @Test
@@ -149,7 +142,7 @@ public class SimulatedTagCornerDetectorTest {
 
         // facing away is invisible
         assertFalse(SimulatedTagCornerDetector.visible(
-                new Transform3d(new Translation3d(1, 0, 0), new Rotation3d(0, 0, 2))));
+                new Transform3d(new Translation3d(1, 0, 0), new Rotation3d(0, 0, 1))));
     }
 
     @Test
@@ -172,56 +165,56 @@ public class SimulatedTagCornerDetectorTest {
 
     @Test
     void testTag6() throws IOException {
-        Camera camera = Camera.TEST6;
-        FieldTagMap layout = new FieldTagMap(
-                "2025-reefscape.json");
-        // right in front of tag 7
+        FieldTagMap layout = new FieldTagMap("2025-reefscape.json");
+        // robot is in front of tag 18
         Pose2d robotPose = new Pose2d(2.6576, 4.0259, Rotation2d.ZERO);
         Pose3d robotPose3d = new Pose3d(robotPose);
 
-        Transform3d cameraOffset = Offset.get(camera).offset();
+        // camera on the left front, looking up and to the left.
+        Transform3d cameraOffset =  Offset.fixed(
+                new Transform3d(
+                        new Translation3d(0.198, 0.284, 0.811),
+                        new Rotation3d(-0.043, -0.705, 0.254).inverse()))
+                .offset();
+
         Pose3d cameraPose3d = robotPose3d.plus(cameraOffset);
-        // camera is in the front
         assertEquals(2.855, cameraPose3d.getTranslation().getX(), DELTA);
-        // a little to the left
         assertEquals(4.31, cameraPose3d.getTranslation().getY(), DELTA);
         assertEquals(0.811, cameraPose3d.getTranslation().getZ(), DELTA);
-        // rolled a little due to the mounting
-        assertEquals(-0.158, cameraPose3d.getRotation().getX(), DELTA);
-        // pitched down about 40 degrees
-        assertEquals(0.691, cameraPose3d.getRotation().getY(), DELTA);
-        // panned right about 17 degrees
-        assertEquals(-0.295, cameraPose3d.getRotation().getZ(), DELTA);
+        // note the z-forward orientation
+        assertEquals(-2.268, cameraPose3d.getRotation().getX(), DELTA);
+        assertEquals(-0.121, cameraPose3d.getRotation().getY(), DELTA);
+        assertEquals(-1.765, cameraPose3d.getRotation().getZ(), DELTA);
 
+        // tag 19 is to the left
         Pose3d tagPose = layout.getTagPose(19).get();
         Transform3d tagInCamera = new Transform3d(cameraPose3d, tagPose);
 
         Translation3d tagTranslationInCamera = tagInCamera.getTranslation();
         Rotation3d tagRotationInCamera = tagInCamera.getRotation();
 
-        // tag is ahead
-        assertEquals(1.121, tagTranslationInCamera.getX(), DELTA);
-        // to the left
-        assertEquals(0.718, tagTranslationInCamera.getY(), DELTA);
-        // a little above bore
-        assertEquals(0.392, tagTranslationInCamera.getZ(), DELTA);
-        // tag seems rolled
-        assertEquals(0.621, tagRotationInCamera.getX(), DELTA);
-        // tag seems pitched down
-        assertEquals(-0.36, tagRotationInCamera.getY(), DELTA);
-        // tag seems yawed right
-        assertEquals(-0.926, tagRotationInCamera.getZ(), DELTA);
-        // why is this so large?
-        assertEquals(5.222, tagRotationInCamera.getAngle(), DELTA);
+        // tag is to the left
+        assertEquals(-0.718, tagTranslationInCamera.getX(), DELTA);
+        // tag is on above
+        assertEquals(-0.392, tagTranslationInCamera.getY(), DELTA);
+        // tag is about 1m away
+        assertEquals(1.121, tagTranslationInCamera.getZ(), DELTA);
+        // 
+        assertEquals(-2.451, tagRotationInCamera.getX(), DELTA);
+        // 
+        assertEquals(0.597, tagRotationInCamera.getY(), DELTA);
+        // 
+        assertEquals(2.701, tagRotationInCamera.getZ(), DELTA);
+        // ?
+        assertEquals(3.544, tagRotationInCamera.getAngle(), DELTA);
 
-        Translation3d normal = new Translation3d(1, 0, 0);
-        // this points "into the page" of the tag
+        Translation3d normal = new Translation3d(-1, 0, 0);
+        // this points "out of the page" of the tag
         Translation3d rotatedNormal = normal.rotateBy(tagRotationInCamera);
         Vector<N3> rotatedNormalVector = rotatedNormal.toVector();
         Vector<N3> tagTranslationVector = tagTranslationInCamera.toVector();
         Rotation3d apparentAngle = new Rotation3d(tagTranslationVector, rotatedNormalVector);
         double angle = apparentAngle.getAngle();
         assertEquals(1.403, angle, DELTA);
-
     }
 }

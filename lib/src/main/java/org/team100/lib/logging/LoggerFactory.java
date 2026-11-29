@@ -18,7 +18,6 @@ import org.team100.lib.geometry.se2.VelocitySE2;
 import org.team100.lib.geometry.se2_universal_cover.WindingPose2d;
 import org.team100.lib.geometry.se2_universal_cover.WindingWaypointSE2;
 import org.team100.lib.localization.LocalizerEstimate;
-import org.team100.lib.localization.network.Blip;
 import org.team100.lib.logging.primitive.PrimitiveLogger;
 import org.team100.lib.path.se2.PathSE2Point;
 import org.team100.lib.reference.r1.SetpointsR1;
@@ -112,7 +111,7 @@ public class LoggerFactory {
         return a + "/" + b;
     }
 
-    ////////////////////////////
+    ///////////////////////////
 
     private boolean allow(Level level) {
         Level allowed = m_level.get();
@@ -123,7 +122,7 @@ public class LoggerFactory {
         return allowed.admit(level);
     }
 
-    ///////////////////////////
+    //////////////////////////
     //
     // logger inner classes
     //
@@ -1092,30 +1091,6 @@ public class LoggerFactory {
 
     public StateLogger logState(Level level, String leaf) {
         return new StateLogger(level, leaf);
-    }
-
-    public class BlipLogger {
-        private final Level m_level;
-        private final IntLogger m_idLogger;
-        private final Transform3dLogger m_transformLogger;
-
-        BlipLogger(Level level, String leaf) {
-            m_level = level;
-            m_idLogger = intLogger(level, join(leaf, "id"));
-            m_transformLogger = transform3dLogger(level, join(leaf, "transform"));
-        }
-
-        public void log(Supplier<Blip> vals) {
-            if (!allow(m_level))
-                return;
-            Blip val = vals.get();
-            m_idLogger.log(val::getId);
-            m_transformLogger.log(val::getRawPose);
-        }
-    }
-
-    public BlipLogger logBlip(Level level, String leaf) {
-        return new BlipLogger(level, leaf);
     }
 
     public class ConfigLogger {

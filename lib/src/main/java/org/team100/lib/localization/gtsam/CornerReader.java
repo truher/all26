@@ -40,8 +40,8 @@ public class CornerReader implements CornerSource {
         if (DEBUG)
             System.out.printf("#### CornerReader.readAll() records %d\n", records.size());
         List<Corners> measurements = new ArrayList<>();
-        for (CameraReader.Record<BlipWithCorners> r : records) {
-            measurements.addAll(m_translator.convert(r.camera(), r.values()));
+        for (CameraReader.Record<BlipWithCorners> record : records) {
+            measurements.addAll(m_translator.convert(record.camera(), record.values()));
         }
         if (DEBUG)
             System.out.printf("#### CornerReader.readAll() measurements %d\n", measurements.size());

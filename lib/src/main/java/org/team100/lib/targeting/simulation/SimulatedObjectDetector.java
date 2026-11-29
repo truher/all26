@@ -4,16 +4,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.linalg.Vector;
+import org.wpilib.math.numbers.N3;
 
 public class SimulatedObjectDetector {
-    private static final boolean DEBUG = false;
+    private static final boolean DEBUG = true;
     /** horizontal field of view, half-angle */
     private final static double HFOV_HALF = Math.toRadians(40);
     /** vertical field of view, half-angle */
@@ -49,13 +51,19 @@ public class SimulatedObjectDetector {
     /**
      * Return the camera-relative rotation for the note, given the robot pose.
      */
-    static Optional<Rotation3d> getRotInCamera(Pose2d robotPose, Transform3d cameraOffset, Translation2d note) {
+    static Optional<Rotation3d> getRotInCamera(
+            Pose2d robotPose, Transform3d cameraOffset, Translation2d note) {
         Transform3d noteInCameraCoordinates = getNoteInCameraCoordinates(
                 robotPose, cameraOffset, note);
+        if (DEBUG)
+            System.out.printf("noteInCameraCoordinates %s\n", noteInCameraCoordinates);
         double x = noteInCameraCoordinates.getX();
         double y = noteInCameraCoordinates.getY();
         double z = noteInCameraCoordinates.getZ();
-        Rotation3d rot = new Rotation3d(VecBuilder.fill(x, 0, 0), VecBuilder.fill(x, y, z));
+        // the camera sighting is relative to the camera z axis.
+        Vector<N3> zVec = VecBuilder.fill(0, 0, 1);
+        Vector<N3> noteVec = VecBuilder.fill(x, y, z);
+        Rotation3d rot = new Rotation3d(zVec, noteVec);
         if (Math.abs(rot.getY()) >= VFOV_HALF
                 && Math.abs(rot.getZ()) >= HFOV_HALF) {
             if (DEBUG) {
@@ -73,7 +81,8 @@ public class SimulatedObjectDetector {
      * Find the note transform relative to the camera, given the field-relative
      * robot pose and note translation
      */
-    static Transform3d getNoteInCameraCoordinates(Pose2d robotPose, Transform3d cameraOffset, Translation2d note) {
+    static Transform3d getNoteInCameraCoordinates(
+            Pose2d robotPose, Transform3d cameraOffset, Translation2d note) {
         Pose2d notePose = new Pose2d(note, new Rotation2d());
         Translation2d relative = notePose.relativeTo(robotPose).getTranslation();
         return getNoteInCameraCoordinates(cameraOffset, relative);
@@ -83,11 +92,12 @@ public class SimulatedObjectDetector {
      * Given a translation on the floor relative to the robot, return the transform
      * relative to the camera.
      */
-    static Transform3d getNoteInCameraCoordinates(Transform3d cameraOffset, Translation2d relative) {
-        Transform3d noteInRobotCoords = new Transform3d(
+    static Transform3d getNoteInCameraCoordinates(
+            Transform3d cameraOffset, Translation2d relative) {
+        Transform3d robotToTarget = new Transform3d(
                 new Translation3d(relative.getX(), relative.getY(), 0),
                 new Rotation3d());
-        Transform3d robotInCameraCoordinates = cameraOffset.inverse();
-        return robotInCameraCoordinates.plus(noteInRobotCoords);
+        Transform3d cameraToRobot = cameraOffset.inverse();
+        return cameraToRobot.plus(robotToTarget);
     }
 }

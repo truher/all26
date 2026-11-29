@@ -18,6 +18,11 @@ public class Target {
         return timestamp;
     }
 
+    /**
+     * This used to be based on "x-bore" coordinates, but now it uses "z-bore",
+     * like the apriltags coordinates, so that we can use the same offset.
+     * so a positive y in x-bore would be a negative x in z-bore. 
+     */
     public Rotation3d sight() {
         return sight;
     }

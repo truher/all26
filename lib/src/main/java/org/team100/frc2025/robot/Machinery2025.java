@@ -93,7 +93,7 @@ public class Machinery2025 {
                 new CurrentLimit(30, 20));
         Gyro gyro = GyroFactory.get(
                 driveLog, m_swerveKinodynamics, m_modules);
-        FieldTagMap layout = FieldTagMap.getLayout();
+        FieldTagMap layout = new FieldTagMap();
         symmetry = FieldSymmetry.get(
                 layout.length(), layout.width(), MatchState::getAlliance);
         SwerveLocal swerveLocal = new SwerveLocal(

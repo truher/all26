@@ -8,21 +8,14 @@ import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Distortion;
 import org.team100.lib.camera.Intrinsic;
 import org.team100.lib.camera.Offset;
+import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.localization.network.BlipWithCorners;
-import org.wpilib.math.geometry.Pose3d;
-import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.geometry.Translation3d;
 
 public class TagToCorners {
-    private static final double TAG_SIZE_M = 0.1651;
-    private static final double H = TAG_SIZE_M / 2;
-    private static final Transform3d LL = new Transform3d(0, H, -H, Rotation3d.ZERO);
-    private static final Transform3d LR = new Transform3d(0, -H, -H, Rotation3d.ZERO);
-    private static final Transform3d UR = new Transform3d(0, -H, H, Rotation3d.ZERO);
-    private static final Transform3d UL = new Transform3d(0, H, H, Rotation3d.ZERO);
-
     private final FieldTagMap m_layout;
 
     public TagToCorners(FieldTagMap layout) {
@@ -35,52 +28,28 @@ public class TagToCorners {
         Distortion distortion = Distortion.get(camera);
 
         List<Corners> corners = new ArrayList<>();
-        for (int i = 0; i < blips.length; ++i) {
-            BlipWithCorners blip = blips[i];
+        for (BlipWithCorners blip : blips) {
+            double blipTimeSec = (double) blip.getTimestamp() / 1e6;
+            int id = blip.getId();
+            Translation2d[] pixels = blip.pixels();
 
-            Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(blip.getId());
-            if (!tagInFieldOpt.isPresent()) {
+            Optional<FieldTag100> tagOpt = m_layout.getTag(id);
+            if (tagOpt.isEmpty()) {
                 // This shouldn't happen, but it does.
                 System.out.printf("WARNING: VisionDataProvider24: no tag for id %d\n", blip.getId());
                 continue;
             }
+            Translation3d[] landmarks = tagOpt.get().corners();
 
-            Pose3d tagInField = tagInFieldOpt.get();
-
-            double blipTimeSec = (double) blip.getTimestamp() / 1e6;
-
-            // lower-left
-            corners.add(new Corners(
-                    blipTimeSec,
-                    tagInField.transformBy(LL).getTranslation(),
-                    new Translation2d(blip.getX0(), blip.getY0()),
-                    offset,
-                    intrinsic,
-                    distortion));
-            // lower-right
-            corners.add(new Corners(
-                    blipTimeSec,
-                    tagInField.transformBy(LR).getTranslation(),
-                    new Translation2d(blip.getX1(), blip.getY1()),
-                    offset,
-                    intrinsic,
-                    distortion));
-            // upper-right
-            corners.add(new Corners(
-                    blipTimeSec,
-                    tagInField.transformBy(UR).getTranslation(),
-                    new Translation2d(blip.getX2(), blip.getY2()),
-                    offset,
-                    intrinsic,
-                    distortion));
-            // upper-left
-            corners.add(new Corners(
-                    blipTimeSec,
-                    tagInField.transformBy(UL).getTranslation(),
-                    new Translation2d(blip.getX3(), blip.getY3()),
-                    offset,
-                    intrinsic,
-                    distortion));
+            for (int i = 0; i < 4; ++i) {
+                corners.add(new Corners(
+                        blipTimeSec,
+                        landmarks[i],
+                        pixels[i],
+                        offset,
+                        intrinsic,
+                        distortion));
+            }
         }
         return corners;
     }

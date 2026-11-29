@@ -34,9 +34,9 @@ public class Intrinsic {
             { 0.0, 967.5641454, 610.2786945 }, //
             { 0, 0, 1 } });
     private static final Intrinsic CAMERA_2Ai = new Intrinsic(new double[][] { //
-            {1378.681461, 0.0, 768.4795113},
-            {0.0, 1376.344836, 693.79454},
-            {0, 0, 1} });
+            { 1378.681461, 0.0, 768.4795113 },
+            { 0.0, 1376.344836, 693.79454 },
+            { 0, 0, 1 } });
     private static final Map<Camera, Intrinsic> intrinsics;
 
     static {
@@ -45,6 +45,7 @@ public class Intrinsic {
         intrinsics.put(Camera.SIM1, SIM_DEFAULT);
         intrinsics.put(Camera.SIM2, SIM_DEFAULT);
         intrinsics.put(Camera.SIM3, SIM_DEFAULT);
+        intrinsics.put(Camera.AT_X, SIM_DEFAULT);
         intrinsics.put(Camera.COLOR_DETECT_1, COLOR_DETECTi);
         intrinsics.put(Camera.CAMERA_2A, CAMERA_2Ai);
 
@@ -90,6 +91,10 @@ public class Intrinsic {
 
     public double cy() {
         return K[1][2];
+    }
+
+    public String toString() {
+        return String.format("Intrinsic [%f %f %f %f]", fx(), fy(), cx(), cy());
     }
 
 }

@@ -5,11 +5,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Supplier;
 
 import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Offset;
-import org.team100.lib.geometry.GeometryUtil;
 import org.team100.lib.geometry.Metrics;
 import org.team100.lib.localization.PoseEstimationHelper;
 import org.team100.lib.localization.PoseFromCorners;
@@ -20,7 +18,7 @@ import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.LoggerFactory.Transform3dLogger;
 import org.team100.lib.uncertainty.NoisyPose2d;
 import org.team100.lib.uncertainty.VisionNoise;
-import org.wpilib.driverstation.Alliance;
+import org.team100.lib.util.StrUtil;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -29,7 +27,7 @@ import org.wpilib.math.geometry.Transform3d;
  * Translates a list of camera observations into a list of robot poses.
  */
 public class AprilTagCornerTranslator {
-    private static final boolean DEBUG = false;
+    private static final boolean DEBUG = true;
 
     private final FieldTagMap m_layout;
     private final PoseFromCorners m_estimator;
@@ -56,6 +54,8 @@ public class AprilTagCornerTranslator {
      * Compute the robot pose and put it in the pose estimator.
      */
     public List<VisionMeasurement> convert(Camera camera, BlipWithCorners[] blips) {
+
+        // this is now the true offset from robot to camera with z bore.
         Transform3d cameraOffset = Offset.get(camera).offset();
 
         if (blips.length == 0) {
@@ -67,33 +67,34 @@ public class AprilTagCornerTranslator {
         for (int i = 0; i < blips.length; ++i) {
             BlipWithCorners blip = blips[i];
 
-            // Camera-to-tag.
-            Transform3d cameraToTag = tagInCamera(camera, blip);
+            int id = blip.getId();
+            double blipTimeSec = (double) blip.getTimestamp() / 1e6;
+            Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(id);
+            if (!tagInFieldOpt.isPresent()) {
+                // This shouldn't happen, but it does.
+                System.out.printf("WARNING: no tag for id %d\n", id);
+                continue;
+            }
+            Pose3d tagInField = tagInFieldOpt.get();
 
+            // Camera-to-tag.
+            Transform3d cameraToTag = m_estimator.pose(camera, blip);
+            if (DEBUG)
+                System.out.printf("camera to tag: %s\n", StrUtil.toStr(cameraToTag));
             if (i == 0) {
                 // Only log the first tag seen; for calibration we really only see one.
                 logCalibration(camera, cameraToTag);
             }
 
-            // Look up the pose of the tag in the field frame.
-            Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(blip.getId());
-            if (!tagInFieldOpt.isPresent()) {
-                // This shouldn't happen, but it does.
-                System.out.printf("WARNING: VisionDataProvider24: no tag for id %d\n", blip.getId());
-                continue;
-            }
-
-            // Field-to-tag, canonical pose from JSON map.
-            Pose3d tagInField = tagInFieldOpt.get();
+            // the camera-to-tag transform yields a tag pose with 
 
             // Compute the pose implied by the vision input.
             Pose2d robotPose2d = robotPose2d(cameraOffset, tagInField, cameraToTag);
 
-            if (DEBUG)
-                System.out.printf("robotPose2d %s\n", robotPose2d);
-
-            // Estimate the tag pose in the field frame.
-            double blipTimeSec = (double) blip.getTimestamp() / 1e6;
+            if (DEBUG) {
+                System.out.printf("tagInField %s\n", StrUtil.poseStr(tagInField));
+                System.out.printf("robotPose2d %s\n", StrUtil.poseStr(robotPose2d));
+            }
 
             NoisyPose2d noisyMeasurement = new NoisyPose2d(
                     robotPose2d,
@@ -109,33 +110,21 @@ public class AprilTagCornerTranslator {
     /**
      * Compute the robot pose implied by the vision input.
      * 
-     * @param cameraInRobot camera offset, from Camera.java.
-     * @param tagInField    tag pose from JSON.
-     * @param tagInCamera   tag transform in camera frame.
+     * @param cameraInRobot camera offset from robot to camera with z bore
+     * @param tagInField    tag pose from JSON, with out-of-the-page +x
+     * @param tagInCamera   tag transform in (z-bore) camera frame.
      */
     private Pose2d robotPose2d(
             Transform3d cameraInRobot,
             Pose3d tagInField,
             Transform3d tagInCamera) {
-        // Robot in field frame, just using the camera.
+        if (DEBUG)
+            System.out.println("robotPose2d");
         Pose3d robotPose3d = PoseEstimationHelper.robotInField(
                 cameraInRobot, tagInField, tagInCamera);
+        if (DEBUG)
+            System.out.printf("robot pose %s\n", StrUtil.poseStr(robotPose3d));
         return robotPose3d.toPose2d();
-    }
-
-    /**
-     * Camera-to-tag, as it appears in the camera frame.
-     * The raw pose in the blip is "z-forward" like the camera.
-     * This returns "x-forward" like the robot.
-     */
-    private Transform3d tagInCamera(Camera camera, BlipWithCorners blip) {
-        float[] corners = blip.getCorners();
-        double[] dCorners = new double[corners.length];
-        for (int i = 0; i < corners.length; ++i) {
-            dCorners[i] = corners[i];
-        }
-        Transform3d zFwd = m_estimator.pose(camera, dCorners);
-        return GeometryUtil.zForwardToXForward(zFwd);
     }
 
     void logCalibration(Camera camera, Transform3d cameraToTag) {

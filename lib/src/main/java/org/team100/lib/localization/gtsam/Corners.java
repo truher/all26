@@ -16,5 +16,4 @@ public record Corners(
         Transform3d offset,
         Intrinsic intrinsic,
         Distortion distortion) {
-
 }

@@ -31,7 +31,7 @@ import org.wpilib.util.struct.StructBuffer;
  * awhile.
  */
 public class Targets {
-    private static final boolean DEBUG = false;
+    private static final boolean DEBUG = true;
 
     public record TargetMeasurement(double timestamp, Translation2d location) {
     }
@@ -96,11 +96,17 @@ public class Targets {
     }
 
     public void update() {
+        if (DEBUG)
+            System.out.println("Targets.update()");
         List<TargetMeasurement> measurements = filteredRead();
+        if (DEBUG)
+            System.out.println("Targets.update() measurements size " + measurements.size());
         consumeMeasurements(measurements);
     }
 
     private List<TargetMeasurement> filteredRead() {
+        if (DEBUG)
+            System.out.println("Targets.filteredRead()");
         // Read all the pending input.
         List<TargetMeasurement> measurements = read();
         List<TargetMeasurement> filteredMeasurements = new ArrayList<>();
@@ -120,6 +126,8 @@ public class Targets {
     }
 
     private void consumeMeasurements(List<TargetMeasurement> measurements) {
+        if (DEBUG)
+            System.out.println("Targets.consumeMeasurements()");
         // Clean the history, relative to the current moment.
         // Previously, eviction only occurred when the robot could see something.
         double deadline = Takt.get() - HISTORY_DURATION;
@@ -156,7 +164,11 @@ public class Targets {
     }
 
     private List<TargetMeasurement> read() {
+        if (DEBUG)
+            System.out.println("Targets.read()");
         List<CameraReader.Record<Target>> records = m_reader.getRecords();
+        if (DEBUG)
+            System.out.println("Targets.read() records size " + records.size());
         List<TargetMeasurement> measurements = new ArrayList<>();
         for (CameraReader.Record<Target> r : records) {
             measurements.addAll(m_translator.convert(r.camera(), r.values()));

@@ -5,6 +5,7 @@ import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Translation3d;
 import org.wpilib.math.geometry.Twist2d;
@@ -29,6 +30,12 @@ public class StrUtil {
 
     /** Lots of decimal places. */
     public static String poseStr(Pose3d p) {
+        return String.format("%6.3f, %6.3f, %6.3f, %6.3f, %6.3f, %6.3f",
+                p.getX(), p.getY(), p.getZ(),
+                p.getRotation().getX(), p.getRotation().getY(), p.getRotation().getZ());
+    }
+
+    public static String toStr(Transform3d p) {
         return String.format("%6.3f, %6.3f, %6.3f, %6.3f, %6.3f, %6.3f",
                 p.getX(), p.getY(), p.getZ(),
                 p.getRotation().getX(), p.getRotation().getY(), p.getRotation().getZ());

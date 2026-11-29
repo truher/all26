@@ -3,7 +3,7 @@ package org.team100.lib.targeting;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
-
+import org.team100.lib.camera.Offset;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
@@ -14,7 +14,7 @@ class TestCameraAngles {
     @Test
     void testCameraAngles1() {
         // camera down 30
-        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.toRadians(30), 0));
+        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.toRadians(30), 0)).plus(Offset.FIX);
         // sight on-bore
         Rotation3d sight = new Rotation3d();
         Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
@@ -26,9 +26,9 @@ class TestCameraAngles {
     @Test
     void testCameraAngles2() {
         // camera down 30
-        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.toRadians(30), 0));
+        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.toRadians(30), 0)).plus(Offset.FIX);
         // sight 25 down, 10 right
-        Rotation3d sight = new Rotation3d(0, Math.toRadians(25), Math.toRadians(-10));
+        Rotation3d sight = new Rotation3d(Math.toRadians(-25), Math.toRadians(10), 0);
         Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
         // steeper than 45 down
         assertEquals(0.691, t.getX(), DELTA);
@@ -39,7 +39,7 @@ class TestCameraAngles {
     @Test
     void testCameraAngles3() {
         // camera down 45
-        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.toRadians(45), 0));
+        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.toRadians(45), 0)).plus(Offset.FIX);
         // sight on bore
         Rotation3d sight = new Rotation3d();
         Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
@@ -51,7 +51,7 @@ class TestCameraAngles {
     @Test
     void testCameraAngles4() {
         // camera offset in all axes, down 30
-        Transform3d camera = new Transform3d(1, 1, 1, new Rotation3d(0, Math.toRadians(30), 0));
+        Transform3d camera = new Transform3d(1, 1, 1, new Rotation3d(0, Math.toRadians(30), 0)).plus(Offset.FIX);
         // sight on bore
         Rotation3d sight = new Rotation3d();
         Transform3d t = TargetLocalizer.sightInRobotCoords(camera, sight);
@@ -68,7 +68,7 @@ class TestCameraAngles {
     @Test
     void testCameraAngles5() {
         // camera offset in all axes, down 30
-        Transform3d camera = new Transform3d(1, 1, 1, new Rotation3d(0, Math.toRadians(30), 0));
+        Transform3d camera = new Transform3d(1, 1, 1, new Rotation3d(0, Math.toRadians(30), 0)).plus(Offset.FIX);
         // sight on bore
         Rotation3d sight = new Rotation3d();
         Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
@@ -80,7 +80,7 @@ class TestCameraAngles {
     @Test
     void testCameraAngles6() {
         // down 45, yaw 180
-        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.toRadians(45), Math.PI));
+        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.toRadians(45), Math.PI)).plus(Offset.FIX);
         // sight on bore
         Rotation3d sight = new Rotation3d();
         Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
@@ -92,7 +92,8 @@ class TestCameraAngles {
     @Test
     void testCameraAngles7() {
         // down 45, left 90
-        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.toRadians(45), Math.PI / 2));
+        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.toRadians(45), Math.PI / 2))
+                .plus(Offset.FIX);
         Rotation3d sight = new Rotation3d();
         Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
         // facing left
@@ -100,12 +101,12 @@ class TestCameraAngles {
         assertEquals(1, t.getY(), DELTA);
     }
 
-        @Test
+    @Test
     void testCameraAngles8() {
         // roll inverted, down 45
-        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(Math.PI, Math.toRadians(45), 0));
+        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(Math.PI, Math.toRadians(45), 0)).plus(Offset.FIX);
         // sight is 45 to the left
-        Rotation3d sight = new Rotation3d(0, 0, Math.toRadians(45));
+        Rotation3d sight = new Rotation3d(0, Math.toRadians(-45), 0);
         Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
         // camera still pointing at x=1
         assertEquals(1, t.getX(), DELTA);
@@ -116,9 +117,9 @@ class TestCameraAngles {
     @Test
     void testCameraAngles9() {
         // camera down 45
-        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.toRadians(45), 0));
+        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(0, Math.toRadians(45), 0)).plus(Offset.FIX);
         // sight is 45 to the left
-        Rotation3d sight = new Rotation3d(0, 0, Math.toRadians(45));
+        Rotation3d sight = new Rotation3d(0, Math.toRadians(-45), 0);
         Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
         // camera still pointing at x=1
         assertEquals(1, t.getX(), DELTA);
@@ -129,9 +130,10 @@ class TestCameraAngles {
     @Test
     void testCameraAngles10() {
         // roll 90 right, down 45
-        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(Math.PI / 2, Math.toRadians(45), 0));
+        Transform3d camera = new Transform3d(0, 0, 1, new Rotation3d(Math.PI / 2, Math.toRadians(45), 0))
+                .plus(Offset.FIX);
         // sight is down 45
-        Rotation3d sight = new Rotation3d(0, Math.toRadians(45), 0);
+        Rotation3d sight = new Rotation3d(Math.toRadians(-45), 0, 0);
         Translation2d t = TargetLocalizer.sightToRobotRelative(camera, sight).get();
         // this was wrong before; roll to the right and look "down" -- you're looking to
         // the left.

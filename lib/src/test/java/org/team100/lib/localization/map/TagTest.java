@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
-import org.wpilib.driverstation.Alliance;
 import org.wpilib.fields.Field;
 import org.wpilib.fields.Field.OriginPosition;
 import org.wpilib.math.geometry.Pose3d;
@@ -14,15 +13,14 @@ import org.wpilib.system.Filesystem;
 
 /**
  * Remind myself what's in the JSON file.
- * These are now inverted using the wrapper.
+ * These are no longer inverted.
  */
 class TagTest {
     private static final double DELTA = 0.01;
 
     @Test
     void testBlueLayout() throws IOException {
-        FieldTagMap layout = new FieldTagMap(
-                "2025-reefscape.json");
+        FieldTagMap layout = new FieldTagMap("2025-reefscape.json");
         /*
          * from the blue perspective, tag 7 has small x
          * and large y, and oriented at pi theta.
@@ -33,15 +31,13 @@ class TagTest {
         assertEquals(0.308, tag7Pose.getTranslation().getZ(), DELTA);
         assertEquals(0, tag7Pose.getRotation().getX(), DELTA);
         assertEquals(0, tag7Pose.getRotation().getY(), DELTA);
-        // "into the page" means facing towards the baseline, 180 degrees
-        assertEquals(Math.PI, tag7Pose.getRotation().getZ(), DELTA);
+        // "out of the page" means facing towards the far side, 0 degrees
+        assertEquals(0, tag7Pose.getRotation().getZ(), DELTA);
     }
 
     @Test
     void testRedLayout() throws IOException {
-        FieldTagMap layout = new FieldTagMap(
-                "2025-reefscape.json");
-
+        FieldTagMap layout = new FieldTagMap("2025-reefscape.json");
         /*
          * from the red perspective, tag 7 has large x
          * and small y, and oriented at zero theta.
@@ -52,8 +48,8 @@ class TagTest {
         assertEquals(0.308, tag7Pose.getTranslation().getZ(), DELTA); // 1.5m up (as above)
         assertEquals(0, tag7Pose.getRotation().getX(), DELTA);
         assertEquals(0, tag7Pose.getRotation().getY(), DELTA);
-        // "into the page" i.e. away from the baseline, i.e. zero degrees
-        assertEquals(0, tag7Pose.getRotation().getZ(), DELTA);
+        // "out of the page" i.e. towards the baseline, i.e. 180 degrees
+        assertEquals(Math.PI, tag7Pose.getRotation().getZ(), DELTA);
     }
 
     @Test

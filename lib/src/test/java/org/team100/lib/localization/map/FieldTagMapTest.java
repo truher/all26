@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
-import org.wpilib.driverstation.Alliance;
 import org.wpilib.math.geometry.Pose3d;
 
 /** These tests use the 2025 map, will have to be updated in 2026. */
@@ -14,8 +13,7 @@ public class FieldTagMapTest {
 
     @Test
     void testGetTagPoseRed() throws IOException {
-        FieldTagMap layout = new FieldTagMap(
-                "2025-reefscape.json");
+        FieldTagMap layout = new FieldTagMap("2025-reefscape.json");
         Pose3d pose = layout.getTagPose(13).get();
         // tag 1 coordinates for red
         assertEquals(0.851, pose.getX(), DELTA);
@@ -25,8 +23,7 @@ public class FieldTagMapTest {
 
     @Test
     void testGetPoseBlue() throws IOException {
-        FieldTagMap layout = new FieldTagMap(
-                "2025-reefscape.json");
+        FieldTagMap layout = new FieldTagMap("2025-reefscape.json");
         Pose3d pose = layout.getTagPose(1).get();
         // tag 1 coordinates for blue
         assertEquals(16.697, pose.getX(), DELTA);
@@ -36,8 +33,7 @@ public class FieldTagMapTest {
 
     @Test
     void test0() throws IOException {
-        FieldTagMap layout = new FieldTagMap(
-                "2025-reefscape.json");
+        FieldTagMap layout = new FieldTagMap("2025-reefscape.json");
         Pose3d tag4pose = layout.getTagPose(15).get();
         assertEquals(8.272, tag4pose.getX(), DELTA);
         assertEquals(1.914, tag4pose.getY(), DELTA);

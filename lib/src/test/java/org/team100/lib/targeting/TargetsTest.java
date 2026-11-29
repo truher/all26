@@ -61,7 +61,7 @@ public class TargetsTest implements Timeless {
         long time = (long) (timestampS * 1000000.0);
 
         // tilt down 45
-        pub.set(new Target[] { new Target(time, new Rotation3d(0, Math.PI / 4, 0)) });
+        pub.set(new Target[] { new Target(time, new Rotation3d(-Math.PI / 4, 0, 0)) });
 
         // wait for NT rate-limiting
         Thread.sleep(200);

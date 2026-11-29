@@ -4,11 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.DoubleFunction;
-import java.util.function.Supplier;
 
 import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Offset;
-import org.team100.lib.geometry.GeometryUtil;
 import org.team100.lib.localization.PoseFromCorners;
 import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.localization.network.BlipWithCorners;
@@ -17,7 +15,6 @@ import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.LoggerFactory.DoubleLogger;
 import org.team100.lib.state.StateSE2;
-import org.wpilib.driverstation.Alliance;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -45,16 +42,13 @@ public class AprilTagVisualizationTranslator {
 
     public List<Measurement> convert(Camera camera, BlipWithCorners[] blips) {
         Transform3d cameraOffset = Offset.get(camera).offset();
-      
-       
 
         List<Measurement> measurements = new ArrayList<>();
 
-        for (int i = 0; i < blips.length; ++i) {
-            BlipWithCorners blip = blips[i];
+        for (BlipWithCorners blip : blips) {
 
             // Camera-to-tag.
-            Transform3d cameraToTag = tagInCamera(camera, blip);
+            Transform3d cameraToTag = m_estimator.pose(camera, blip);
 
             // Look up the pose of the tag in the field frame.
             Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(blip.getId());
@@ -104,21 +98,6 @@ public class AprilTagVisualizationTranslator {
         Pose3d cameraPose = pose3d.transformBy(cameraOffset);
         // Given the historical pose, where do we think the tag is?
         return cameraPose.transformBy(tagInCamera);
-    }
-
-    /**
-     * Camera-to-tag, as it appears in the camera frame.
-     * The raw pose in the blip is "z-forward" like the camera.
-     * This returns "x-forward" like the robot.
-     */
-    private Transform3d tagInCamera(Camera camera, BlipWithCorners blip) {
-        float[] corners = blip.getCorners();
-        double[] dCorners = new double[corners.length];
-        for (int i = 0; i < corners.length; ++i) {
-            dCorners[i] = corners[i];
-        }
-        Transform3d zFwd = m_estimator.pose(camera, dCorners);
-        return GeometryUtil.zForwardToXForward(zFwd);
     }
 
 }

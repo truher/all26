@@ -1,10 +1,7 @@
 package org.team100.lib.localization.network;
 
-import org.team100.lib.geometry.GeometryUtil;
-
-import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
-import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.geometry.Translation2d;
 
 /**
  * Mirrors raspberry_pi BlipWithCorners.
@@ -25,6 +22,8 @@ public class BlipWithCorners {
     private final float x3;
     private final float y3;
 
+    /** TODO: REMOVE POSE */
+    @Deprecated
     private final Transform3d pose;
 
     /**
@@ -66,11 +65,11 @@ public class BlipWithCorners {
         this.pose = pose;
     }
 
-    public static BlipWithCorners fromXForward(
-            long timestamp, int id, float[] corners, Transform3d pose) {
-        return new BlipWithCorners(
-                timestamp, id, corners, GeometryUtil.xForwardToZForward(pose));
-    }
+    // public static BlipWithCorners fromXForward(
+    // long timestamp, int id, float[] corners, Transform3d pose) {
+    // return new BlipWithCorners(
+    // timestamp, id, corners, GeometryUtil.xForwardToZForward(pose));
+    // }
 
     /**
      * Server time in microseconds.
@@ -127,6 +126,16 @@ public class BlipWithCorners {
         return y3;
     }
 
+    public Translation2d[] pixels() {
+        return new Translation2d[] {
+                new Translation2d(x0, y0),
+                new Translation2d(x1, y1),
+                new Translation2d(x2, y2),
+                new Translation2d(x3, y3)
+        };
+
+    }
+
     /**
      * Pixel corners of the tag.
      * 
@@ -153,9 +162,9 @@ public class BlipWithCorners {
      * translation and rotation as an NWU x-forward transform. Package-private for
      * testing.
      */
-    public Transform3d blipToTransform() {
-        return new Transform3d(blipToTranslation(), blipToRotation());
-    }
+    // public Transform3d blipToTransform() {
+    // return new Transform3d(blipToTranslation(), blipToRotation());
+    // }
 
     @Override
     public String toString() {
@@ -173,16 +182,16 @@ public class BlipWithCorners {
      * renormalized, but it's not very accurate, so we don't consume it.
      * Package-private for testing.
      */
-    private Translation3d blipToTranslation() {
-        return GeometryUtil.zForwardToXForward(pose.getTranslation());
-    }
+    // private Translation3d blipToTranslation() {
+    // return GeometryUtil.zForwardToXForward(pose.getTranslation());
+    // }
 
     /**
      * Extract the rotation from the "z forward" blip and return the same rotation
      * expressed in our usual "x forward" NWU coordinates. Package-private for
      * testing.
      */
-    private Rotation3d blipToRotation() {
-        return GeometryUtil.zForwardToXForward(pose.getRotation());
-    }
+    // private Rotation3d blipToRotation() {
+    // return GeometryUtil.zForwardToXForward(pose.getRotation());
+    // }
 }

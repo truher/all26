@@ -15,12 +15,12 @@ import org.team100.lib.experiments.Experiment;
 import org.team100.lib.experiments.Experiments;
 import org.team100.lib.geometry.GeometryUtil;
 import org.team100.lib.geometry.Metrics;
+import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.localization.network.BlipWithCorners;
 import org.team100.lib.state.StateSE2;
 import org.team100.lib.uncertainty.IsotropicNoiseSE2;
 import org.team100.lib.uncertainty.VisionNoise;
-import org.wpilib.fields.FieldTag;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
@@ -34,9 +34,8 @@ import org.wpilib.networktables.PubSubOption;
 import org.wpilib.networktables.StructArrayPublisher;
 
 /**
- * Copy of SimulatedTagDetector that publishes BlipWithCorners[].
- * 
- * Publishes AprilTag BlipWithCornes sightings on Network Tables, just like real
+ * Publishes AprilTag BlipWithCorners sightings on Network Tables, just like
+ * real
  * cameras would.
  * 
  * This uses a separate client NT instance, so there will be weird delays due to
@@ -164,10 +163,11 @@ public class SimulatedTagCornerDetector {
             Transform3d cameraOffset = Offset.get(camera).offset();
             Pose3d cameraPose3d = robotPose3d.plus(cameraOffset);
 
-            for (FieldTag tag : m_layout.all()) {
+            for (FieldTag100 tag : m_layout.all()) {
                 if (DEBUG) {
                     System.out.printf("camera %12s ", camera.name());
                 }
+                // +x out of the page.
                 Pose3d tagPose = tag.getPose();
                 if (DEBUG) {
                     System.out.printf("tag id: %2d tag pose: X %6.2f Y %6.2f Z %6.2f R %6.2f P %6.2f Y %6.2f ",
@@ -187,7 +187,7 @@ public class SimulatedTagCornerDetector {
                         System.out.print("VISIBLE ");
                     }
 
-                    double[] corners = m_corners.corners(camera, GeometryUtil.xForwardToZForward(tagInCamera));
+                    double[] corners = m_corners.corners(camera, tagInCamera);
                     if (corners == null) {
                         // at least one corner is out of view, skip this one.
                         continue;
@@ -241,36 +241,32 @@ public class SimulatedTagCornerDetector {
      *                     deterministic testing. supply Random.nextGaussian for
      *                     simulation, or 0 for real robot.
      * @param cameraPose3d derived from ground-truth pose estimator
-     * @param tagPose      canonical tag pose on the field
+     * @param tagPose      canonical tag pose on the field, +x out of the page.
      */
     static Transform3d tagInCamera(
             DoubleSupplier rand, Pose3d cameraPose3d, Pose3d tagPose) {
+
         Transform3d tagInCamera = new Transform3d(cameraPose3d, tagPose);
+
         IsotropicNoiseSE2 n = VisionNoise.get(
                 tagInCamera.getTranslation().getNorm(),
                 Metrics.offAxisAngleRad(tagInCamera));
+
         Translation3d t = tagInCamera.getTranslation();
         Translation3d tnoise = new Translation3d(
                 n.cartesian() * rand.getAsDouble(),
                 n.cartesian() * rand.getAsDouble(),
-                0)
+                n.cartesian() * rand.getAsDouble())
                 .times(NOISE_RATIO);
-        // We really only have XY noise.
         t = t.plus(tnoise);
-        // t = new Translation3d(
-        // t.getX() + n.cartesian() * rand.getAsDouble(),
-        // t.getY() + n.cartesian() * rand.getAsDouble(),
-        // t.getZ() + n.cartesian() * rand.getAsDouble());
+
         Rotation3d r = tagInCamera.getRotation();
-        // We really only have yaw noise.
         Rotation3d rnoise = new Rotation3d(
-                0, 0, n.rotation() * rand.getAsDouble())
+                n.rotation() * rand.getAsDouble(),
+                n.rotation() * rand.getAsDouble(),
+                n.rotation() * rand.getAsDouble())
                 .times(NOISE_RATIO);
         r = r.rotateBy(rnoise);
-        // r = new Rotation3d(
-        // r.getX() + n.rotation() * rand.getAsDouble(),
-        // r.getY() + n.rotation() * rand.getAsDouble(),
-        // r.getZ() + n.rotation() * rand.getAsDouble());
         return new Transform3d(t, r);
     }
 
@@ -301,8 +297,8 @@ public class SimulatedTagCornerDetector {
     static boolean facing(Transform3d tagInCamera) {
         Translation3d tagTranslationInCamera = tagInCamera.getTranslation();
         Rotation3d tagRotationInCamera = tagInCamera.getRotation();
-        Translation3d normal = new Translation3d(1, 0, 0);
-        // this points "into the page" of the tag
+        // use the "into the page" normal
+        Translation3d normal = new Translation3d(-1, 0, 0);
         Translation3d rotatedNormal = normal.rotateBy(tagRotationInCamera);
         Vector<N3> rotatedNormalVector = rotatedNormal.toVector();
         Vector<N3> tagTranslationVector = tagTranslationInCamera.toVector();

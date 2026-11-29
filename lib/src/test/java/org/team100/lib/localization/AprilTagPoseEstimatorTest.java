@@ -10,6 +10,7 @@ import org.wpilib.math.util.Nat;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimator;
 
 public class AprilTagPoseEstimatorTest {
+    private static final boolean DEBUG = false;
 
     /** Remind myself what the WPI code does. */
     @Test
@@ -55,7 +56,8 @@ public class AprilTagPoseEstimatorTest {
                                 0, -1, 0, //
                                 0, 0, -1, //
                                 1, 0, 0)));
-        System.out.println(raw.plus(FIX_NORMAL));
+        if (DEBUG)
+            System.out.println(raw.plus(FIX_NORMAL));
         FIX_NORMAL = new Transform3d(
                 0, 0, 0, new Rotation3d(0, Math.PI, 0)).plus(
                         new Transform3d(0, 0, 0, new Rotation3d(
@@ -63,9 +65,11 @@ public class AprilTagPoseEstimatorTest {
                                         0, -1, 0, //
                                         0, 0, -1, //
                                         1, 0, 0))));
-        System.out.println(FIX_NORMAL.getRotation().toMatrix());
+        if (DEBUG)
+            System.out.println(FIX_NORMAL.getRotation().toMatrix());
         Rotation3d fix = new Rotation3d(-Math.PI / 2, 0, -Math.PI / 2);
-        System.out.println(fix.toMatrix());
+        if (DEBUG)
+            System.out.println(fix.toMatrix());
 
     }
 

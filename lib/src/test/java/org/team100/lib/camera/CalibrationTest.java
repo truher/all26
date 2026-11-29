@@ -52,7 +52,7 @@ import gtsam.noiseModel.Isotropic;
  * variable calibration (the thing to be solved).
  */
 public class CalibrationTest {
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = false;
     static {
         try {
             OpenCvLoader.forceLoad();

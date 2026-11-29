@@ -6,6 +6,8 @@ import java.util.Map;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.linalg.MatBuilder;
+import org.wpilib.math.util.Nat;
 
 /**
  * For fixed cameras, the offset from the robot zero (center of the frame, on
@@ -15,10 +17,30 @@ public class Offset {
     /**
      * Temporary fix for old offsets which were measured with x down the barrel.
      * 
+     * This is two rotations, e.g. roll 90 left, yaw 90 right, so that the camera z
+     * is parallel with the world x, and the camera x is pointing to the right.
+     * 
      * TODO: redo these offsets in true camera coordinates (z down the barrel).
      */
-    public static final Transform3d FIX = new Transform3d(
-            0, 0, 0, new Rotation3d(-Math.PI / 2, 0, -Math.PI / 2));
+    public static final Rotation3d FIXR = new Rotation3d(
+            MatBuilder.fill(Nat.N3(), Nat.N3(), //
+                    0, 0, 1, //
+                    -1, 0, 0, //
+                    0, -1, 0));
+    /**
+     * Transform with zero translation and rotation such that the camera z is
+     * pointing at world x, and camera x is pointing at world -y
+     */
+    public static final Transform3d FIX = new Transform3d(0, 0, 0, FIXR);
+    /**
+     * Rotation of a tag at the origin, facing the camera.
+     */
+    public static final Rotation3d TAG = new Rotation3d(
+            MatBuilder.fill(Nat.N3(), Nat.N3(), //
+                    0, 1, 0, //
+                    0, 0, -1, //
+                    -1, 0, 0));
+    public static final Transform3d TAG_TRANSFORM = new Transform3d(0, 0, 0, TAG);
     /**
      * Default is looking along the robot +x axis
      */
@@ -38,7 +60,7 @@ public class Offset {
                         new Transform3d(0.795, -0.456, 0.178, new Rotation3d(0.031, 0.342, -0.113)))
                         .plus(FIX)));
 
-        ///////////////////
+        ///////
         //
         // For unit tests.
         //
@@ -51,7 +73,7 @@ public class Offset {
                         new Translation3d(0, 0.1, 1),
                         new Rotation3d(0, 0, 0)).plus(FIX)));
 
-        ///////////////////
+        ///////
         //
         // For simulated tag detector cameras.
         // These point in the cardinal directions.

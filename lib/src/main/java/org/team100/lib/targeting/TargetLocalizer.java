@@ -14,7 +14,7 @@ import org.wpilib.math.linalg.MatBuilder;
 import org.wpilib.math.util.Nat;
 
 public class TargetLocalizer {
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = false;
     // 10/20/25 Joel set this to zero to fix the tests.
     // please fix the tests before changing it back.
     // private static final double OBJ_GROUND_OFFSET = 0.12;

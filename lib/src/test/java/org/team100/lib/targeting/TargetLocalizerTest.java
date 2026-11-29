@@ -8,15 +8,13 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.team100.lib.camera.Offset;
-import org.wpilib.math.linalg.VecBuilder;
-import org.wpilib.math.linalg.Vector;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Translation3d;
-import org.wpilib.math.numbers.N3;
+import org.wpilib.math.linalg.VecBuilder;
 
 class TargetLocalizerTest {
     private static final boolean DEBUG = false;
@@ -91,7 +89,8 @@ class TargetLocalizerTest {
         }
         {
             // camera down 45
-            Transform3d camera = new Transform3d(new Translation3d(0, 0, 1), new Rotation3d(0, Math.PI / 4, 0)).plus(Offset.FIX);
+            Transform3d camera = new Transform3d(new Translation3d(0, 0, 1), new Rotation3d(0, Math.PI / 4, 0))
+                    .plus(Offset.FIX);
             // sight on-bore
             Rotation3d sight = new Rotation3d();
             Optional<Translation2d> target = TargetLocalizer.sightToRobotRelative(camera, sight);
@@ -102,7 +101,8 @@ class TargetLocalizerTest {
         }
         {
             // pitch 45 down, straight ahead, roll doesn't matter for this case.
-            Transform3d camera = new Transform3d(new Translation3d(0, 0, 1), new Rotation3d(1, Math.PI / 4, 0)).plus(Offset.FIX);
+            Transform3d camera = new Transform3d(new Translation3d(0, 0, 1), new Rotation3d(1, Math.PI / 4, 0))
+                    .plus(Offset.FIX);
             // sight on-bore
             Rotation3d sight = new Rotation3d();
             Optional<Translation2d> target = TargetLocalizer.sightToRobotRelative(camera, sight);

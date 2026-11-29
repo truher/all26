@@ -3,7 +3,7 @@ package org.team100.lib.geometry;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
-
+import org.team100.lib.camera.Offset;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
@@ -14,33 +14,33 @@ public class MetricsTest {
 
     @Test
     void testOffAxis() {
-        // one meter away in x, facing us
-        Transform3d tagInCamera = new Transform3d(1, 0, 0,
-                new Rotation3d(0, 0, 0));
+        // one meter away in z, facing us
+        Transform3d tagInCamera = new Transform3d(0, 0, 1,
+                new Rotation3d(0, 0, 0).rotateBy(Offset.TAG));
         // we are on the axis.
         assertEquals(0, Metrics.offAxisAngleRad(tagInCamera), DELTA);
 
-        // one meter away in x, rotated 45 degrees
-        tagInCamera = new Transform3d(1, 0, 0,
-                new Rotation3d(0, 0, Math.PI / 4));
+        // one meter away in z, rotated 45 degrees
+        tagInCamera = new Transform3d(0, 0, 1,
+                new Rotation3d(0, 0, Math.PI / 4).rotateBy(Offset.TAG));
         // we are 45 degrees from the axis
         assertEquals(Math.PI / 4, Metrics.offAxisAngleRad(tagInCamera), DELTA);
 
-        // one meter away in x, rotated 45 degrees the other way
-        tagInCamera = new Transform3d(1, 0, 0,
-                new Rotation3d(0, 0, -Math.PI / 4));
+        // one meter away in z, rotated 45 degrees the other way
+        tagInCamera = new Transform3d(0, 0, 1,
+                new Rotation3d(0, 0, -Math.PI / 4).rotateBy(Offset.TAG));
         // we are 45 degrees from the axis
         assertEquals(Math.PI / 4, Metrics.offAxisAngleRad(tagInCamera), DELTA);
 
         // not rotated, but offset
-        tagInCamera = new Transform3d(1, 1, 0,
-                new Rotation3d(0, 0, 0));
+        tagInCamera = new Transform3d(0, 1, 1,
+                new Rotation3d(0, 0, 0).rotateBy(Offset.TAG));
         // we are 45 degrees from the axis
         assertEquals(Math.PI / 4, Metrics.offAxisAngleRad(tagInCamera), DELTA);
 
         // rotated, and offset
-        tagInCamera = new Transform3d(1, 1, 0,
-                new Rotation3d(0, 0, Math.PI / 4));
+        tagInCamera = new Transform3d(-1, 0, 1,
+                new Rotation3d(0, 0, Math.PI / 4).rotateBy(Offset.TAG));
         // we are on the axis
         assertEquals(0, Metrics.offAxisAngleRad(tagInCamera), DELTA);
     }

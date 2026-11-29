@@ -12,11 +12,10 @@ import org.opencv.core.TermCriteria;
 import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Distortion;
 import org.team100.lib.camera.Intrinsic;
+import org.team100.lib.camera.Offset;
 import org.team100.lib.localization.network.BlipWithCorners;
-import org.wpilib.math.geometry.Rotation3d;
+import org.team100.lib.util.ArrayUtil;
 import org.wpilib.math.geometry.Transform3d;
-import org.wpilib.math.linalg.MatBuilder;
-import org.wpilib.math.util.Nat;
 import org.wpilib.vision.apriltag.AprilTagPoseEstimator;
 import org.wpilib.vision.camera.OpenCvLoader;
 
@@ -27,17 +26,7 @@ import org.wpilib.vision.camera.OpenCvLoader;
  * doing the pose estimation on the Raspberry Pi.
  */
 public class PoseFromCorners {
-    private static final boolean DEBUG = true;
-    /**
-     * The apriltag estimator produces poses with "z into the page", and we want to
-     * return poses with the normal facing the other way, rotated around Y, and then
-     * rotated again so that x is the normal, yielding this rotation matrix.
-     */
-    private static final Transform3d FIX_NORMAL = new Transform3d(0, 0, 0, new Rotation3d(
-            MatBuilder.fill(Nat.N3(), Nat.N3(),
-                    0, 1, 0, //
-                    0, 0, -1, //
-                    -1, 0, 0)));
+    private static final boolean DEBUG = false;
 
     private static final double TAG_SIZE_M = 0.1651;
 
@@ -72,7 +61,10 @@ public class PoseFromCorners {
         double[] homography = getOpenCvHomographyArray(corners);
         AprilTagPoseEstimator estimator = estimators.computeIfAbsent(
                 camera, this::makeEstimator);
-        return estimator.estimate(homography, corners);
+        // this method produces stderr noise but works better.
+        return estimator.estimate(homography, corners).plus(Offset.TAG_TRANSFORM);
+        // this method produces really bad results, like really bad.
+        // return estimator.estimateHomography(homography).plus(Offset.TAG_TRANSFORM);
     }
 
     /**
@@ -83,11 +75,8 @@ public class PoseFromCorners {
      */
     public Transform3d pose(Camera camera, BlipWithCorners blip) {
         float[] corners = blip.getCorners();
-        double[] dCorners = new double[corners.length];
-        for (int i = 0; i < corners.length; ++i) {
-            dCorners[i] = corners[i];
-        }
-        return pose(camera, dCorners).plus(FIX_NORMAL);
+        double[] dCorners = ArrayUtil.toDouble(corners);
+        return pose(camera, dCorners);
     }
 
     private AprilTagPoseEstimator makeEstimator(Camera camera) {

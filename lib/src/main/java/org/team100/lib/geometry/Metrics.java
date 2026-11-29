@@ -20,20 +20,30 @@ import org.wpilib.math.numbers.N6;
  * Various distance metrics and norms.
  */
 public class Metrics {
+    private static final boolean DEBUG = false;
 
     /**
      * The angle between the tag normal and the camera location.
+     * 
+     * @param tagInCameraFrame using camera coordinates, +z bore.
      */
     public static double offAxisAngleRad(Transform3d tagInCameraFrame) {
         Transform3d cameraInTagFrame = tagInCameraFrame.inverse();
         Translation3d cameraTranslation = cameraInTagFrame.getTranslation();
         Translation3d cameraDirection = cameraTranslation.div(cameraTranslation.getNorm());
-        // Tag orientation is "into the page" but unit normal direction is "out of the
-        // page," so the unit normal is negative in x.
-        Translation3d tagUnitNormal = new Translation3d(-1, 0, 0);
+        // Tag unit normal is "out of the page", +x
+        Translation3d tagUnitNormal = new Translation3d(1, 0, 0);
         double dot = GeometryUtil.dot(cameraDirection, tagUnitNormal);
-        double angle = Math.acos(dot);
-        return angle;
+        double acos = Math.acos(dot);
+        if (DEBUG) {
+            System.out.printf("cameraInTagFrame %s\n", cameraInTagFrame);
+            System.out.printf("cameraTranslation %s\n", cameraTranslation);
+            System.out.printf("cameraDirection %s\n", cameraDirection);
+            System.out.printf("tagUnitNormal %s\n", tagUnitNormal);
+            System.out.printf("dot %f\n", dot);
+            System.out.printf("acos %f\n", acos);
+        }
+        return acos;
     }
 
     /**

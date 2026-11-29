@@ -14,17 +14,16 @@ import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Distortion;
 import org.team100.lib.camera.Intrinsic;
 import org.team100.lib.geometry.OpenCVUtil;
-import org.wpilib.math.geometry.Rotation3d;
+import org.team100.lib.localization.map.FieldTag100;
+import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
 import org.wpilib.vision.camera.OpenCvLoader;
 
 /**
  * Project AprilTag corners into (u,v) camera coordinates, for testing.
  */
 public class CornersFromPose {
-    private static final double TAG_SIZE_M = 0.1651;
-    private static final double h = TAG_SIZE_M / 2;
-
     static {
         try {
             OpenCvLoader.forceLoad();
@@ -32,10 +31,6 @@ public class CornersFromPose {
             throw new RuntimeException(e);
         }
     }
-    private static final Transform3d corner0 = new Transform3d(-h, h, 0, Rotation3d.ZERO);
-    private static final Transform3d corner1 = new Transform3d(h, h, 0, Rotation3d.ZERO);
-    private static final Transform3d corner2 = new Transform3d(h, -h, 0, Rotation3d.ZERO);
-    private static final Transform3d corner3 = new Transform3d(-h, -h, 0, Rotation3d.ZERO);
 
     // private final Random m_rand = new Random();
     private final DoubleSupplier m_noise;
@@ -47,20 +42,20 @@ public class CornersFromPose {
     /**
      * Project the corners of the tag into the camera.
      * 
-     * @param tagInCamera z-forward, camera coordinates.
+     * @param camera      to obtain intrinsic and distortion
+     * @param tagInCamera transform from z-bore (x-right) in world to x-normal in
+     *                    world.
      * @return four (u,v) camera pixel pairs, starting in lower left, then
      *         counter-clockwise. Returns null if any corner is out of frame.
      */
     public double[] corners(Camera camera, Transform3d tagInCamera) {
-        Transform3d c0 = tagInCamera.plus(corner0);
-        Transform3d c1 = tagInCamera.plus(corner1);
-        Transform3d c2 = tagInCamera.plus(corner2);
-        Transform3d c3 = tagInCamera.plus(corner3);
+        FieldTag100 tag = new FieldTag100(0, Pose3d.ZERO.transformBy(tagInCamera));
+        Translation3d[] landmarks = tag.corners();
         MatOfPoint3f objectPts = new MatOfPoint3f(
-                OpenCVUtil.point(c0.getTranslation()),
-                OpenCVUtil.point(c1.getTranslation()),
-                OpenCVUtil.point(c2.getTranslation()),
-                OpenCVUtil.point(c3.getTranslation()));
+                OpenCVUtil.point(landmarks[0]),
+                OpenCVUtil.point(landmarks[1]),
+                OpenCVUtil.point(landmarks[2]),
+                OpenCVUtil.point(landmarks[3]));
         Mat rvec = Mat.zeros(3, 1, CvType.CV_64F);
         Mat tvec = Mat.zeros(3, 1, CvType.CV_64F);
         Intrinsic intrinsic = Intrinsic.get(camera);

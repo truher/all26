@@ -39,11 +39,10 @@ import org.team100.lib.trajectory.se2.constraint.TimingConstraint;
 import org.team100.lib.trajectory.se2.constraint.TimingConstraintFactory;
 import org.team100.lib.trajectory.se2.examples.TrajectoryExamples;
 import org.team100.lib.visualization.TrajectoryVisualization;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.system.DataLogManager;
 
 class DriveWithTrajectoryListFunctionTest implements Timeless {
-
+    private static final boolean DEBUG = false;
     private static final double DELTA = 0.001;
     private static final LoggerFactory logger = new TestLoggerFactory(new TestPrimitiveLogger());
     private static final TrajectoryVisualization viz = new TrajectoryVisualization(logger);
@@ -55,7 +54,6 @@ class DriveWithTrajectoryListFunctionTest implements Timeless {
 
     @Test
     void testSimple() throws IOException {
-
         LoggerFactory logger = new TestLoggerFactory(new TestPrimitiveLogger());
         TotalCurrentLog currentLog = new TotalCurrentLog(logger);
         SwerveKinodynamics swerveKinodynamics = SwerveKinodynamicsFactory.forTest();
@@ -111,7 +109,8 @@ class DriveWithTrajectoryListFunctionTest implements Timeless {
         for (double t = 0; t < 4; t += TimedRobot100.LOOP_PERIOD_S) {
             stepTime();
             c.execute();
-            System.out.println(drive.getState());
+            if (DEBUG)
+                System.out.println(drive.getState());
         }
         assertTrue(c.isDone());
         assertEquals(1.0, drive.getState().pose().getX(), 0.01);

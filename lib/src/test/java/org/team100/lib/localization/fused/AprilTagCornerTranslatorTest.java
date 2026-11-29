@@ -58,6 +58,7 @@ public class AprilTagCornerTranslatorTest {
         // so the camera is -0.5 past the origin
         TestUtil.verify(new Pose2d(-0.544, 0, new Rotation2d()), est);
         IsotropicNoiseSE2 n = np.noise();
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.056, 0.01), n);
+        // off-axis angle is zero, so there's a whole lot of uncertainty.
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(4.646, 3.010), n);
     }
 }

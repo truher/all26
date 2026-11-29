@@ -44,6 +44,8 @@ import gtsam.shared_ptr;
 import gtsam.noiseModel.Diagonal;
 
 public class GtsamStateEstimatorTest {
+    private static final boolean DEBUG = false;
+
     private static final LoggerFactory log = new TestLoggerFactory(new TestPrimitiveLogger());
 
     private static final SwerveKinodynamics kinodynamics = SwerveKinodynamicsFactory.forRealisticTest();
@@ -91,7 +93,8 @@ public class GtsamStateEstimatorTest {
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity());
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(10, 10), state.noise());
-        estimator.dump();
+        if (DEBUG)
+            estimator.dump();
     }
 
     @Test
@@ -114,7 +117,8 @@ public class GtsamStateEstimatorTest {
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity());
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(10, 10), state.noise());
-        estimator.dump();
+        if (DEBUG)
+            estimator.dump();
     }
 
     @Test
@@ -141,7 +145,8 @@ public class GtsamStateEstimatorTest {
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity());
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(10, 10), state.noise());
-        estimator.dump();
+        if (DEBUG)
+            estimator.dump();
     }
 
     @Test
@@ -192,7 +197,8 @@ public class GtsamStateEstimatorTest {
         TestUtil.verify(new Pose2d(0.02, 0.000, new Rotation2d(0.0)), state.pose(), 0.02);
         TestUtil.verify(new VelocitySE2(1, 0, 0), state.velocity(), 0.5);
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(10, 10), state.noise(), 0.002);
-        estimator.dump();
+        if (DEBUG)
+            estimator.dump();
     }
 
     @Test
@@ -265,12 +271,15 @@ public class GtsamStateEstimatorTest {
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.007);
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.536, 7.071), state.noise());
 
-        estimator.dump();
+        if (DEBUG)
+            estimator.dump();
 
         Map<Double, NoisyStateSE2> all = estimator.all();
-        System.out.printf("all size %d\n", all.size());
+        if (DEBUG)
+            System.out.printf("all size %d\n", all.size());
         for (Map.Entry<Double, NoisyStateSE2> s : all.entrySet()) {
-            System.out.printf("%f %s\n", s.getKey(), s.getValue());
+            if (DEBUG)
+                System.out.printf("%f %s\n", s.getKey(), s.getValue());
         }
     }
 
@@ -343,12 +352,15 @@ public class GtsamStateEstimatorTest {
         TestUtil.verify(new Pose2d(0.055, 0.228, new Rotation2d(0.227)), state.pose());
         TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.007);
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.550, 7.178), state.noise());
-        estimator.dump();
+        if (DEBUG)
+            estimator.dump();
 
         Map<Double, NoisyStateSE2> all = estimator.all();
-        System.out.printf("all size %d\n", all.size());
+        if (DEBUG)
+            System.out.printf("all size %d\n", all.size());
         for (Map.Entry<Double, NoisyStateSE2> s : all.entrySet()) {
-            System.out.printf("%f %s\n", s.getKey(), s.getValue());
+            if (DEBUG)
+                System.out.printf("%f %s\n", s.getKey(), s.getValue());
         }
     }
 

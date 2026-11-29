@@ -27,7 +27,7 @@ import org.wpilib.math.geometry.Transform3d;
  * Translates a list of camera observations into a list of robot poses.
  */
 public class AprilTagCornerTranslator {
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = false;
 
     private final FieldTagMap m_layout;
     private final PoseFromCorners m_estimator;
@@ -75,6 +75,7 @@ public class AprilTagCornerTranslator {
                 System.out.printf("WARNING: no tag for id %d\n", id);
                 continue;
             }
+            // transform from world to tag with +x out-of-page.
             Pose3d tagInField = tagInFieldOpt.get();
 
             // Camera-to-tag.
@@ -96,11 +97,12 @@ public class AprilTagCornerTranslator {
                 System.out.printf("robotPose2d %s\n", StrUtil.poseStr(robotPose2d));
             }
 
+            double offAxisAngleRad = Metrics.offAxisAngleRad(cameraToTag);
             NoisyPose2d noisyMeasurement = new NoisyPose2d(
                     robotPose2d,
                     VisionNoise.get(
                             cameraToTag.getTranslation().getNorm(),
-                            Metrics.offAxisAngleRad(cameraToTag)));
+                            offAxisAngleRad));
 
             measurements.add(new VisionMeasurement(blipTimeSec, noisyMeasurement));
         }
@@ -112,7 +114,7 @@ public class AprilTagCornerTranslator {
      * 
      * @param cameraInRobot camera offset from robot to camera with z bore
      * @param tagInField    tag pose from JSON, with out-of-the-page +x
-     * @param tagInCamera   tag transform in (z-bore) camera frame.
+     * @param tagInCamera   from camera (z-bore, x-right) to tag (x-out-of-page).
      */
     private Pose2d robotPose2d(
             Transform3d cameraInRobot,

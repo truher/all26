@@ -13,7 +13,6 @@ import org.team100.lib.camera.Offset;
 import org.team100.lib.coherence.Takt;
 import org.team100.lib.experiments.Experiment;
 import org.team100.lib.experiments.Experiments;
-import org.team100.lib.geometry.GeometryUtil;
 import org.team100.lib.geometry.Metrics;
 import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.map.FieldTagMap;
@@ -21,6 +20,7 @@ import org.team100.lib.localization.network.BlipWithCorners;
 import org.team100.lib.state.StateSE2;
 import org.team100.lib.uncertainty.IsotropicNoiseSE2;
 import org.team100.lib.uncertainty.VisionNoise;
+import org.team100.lib.util.ArrayUtil;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
@@ -160,14 +160,16 @@ public class SimulatedTagCornerDetector {
             StructArrayPublisher<BlipWithCorners> publisher = entry.getValue();
 
             List<BlipWithCorners> blips = new ArrayList<>();
+            // z-bore camera pose relative to robot
             Transform3d cameraOffset = Offset.get(camera).offset();
+            // z-bore camera pose relative to world
             Pose3d cameraPose3d = robotPose3d.plus(cameraOffset);
 
             for (FieldTag100 tag : m_layout.all()) {
                 if (DEBUG) {
                     System.out.printf("camera %12s ", camera.name());
                 }
-                // +x out of the page.
+                // +x out of the page, relative to world
                 Pose3d tagPose = tag.getPose();
                 if (DEBUG) {
                     System.out.printf("tag id: %2d tag pose: X %6.2f Y %6.2f Z %6.2f R %6.2f P %6.2f Y %6.2f ",
@@ -178,6 +180,7 @@ public class SimulatedTagCornerDetector {
 
                 // Transform3d tagInCamera = tagInCamera(
                 // () -> m_rand.nextGaussian(), cameraPose3d, tagPose);
+                // transform from z-bore-in-world to x-out-of-page-in-world.
                 Transform3d tagInCamera = tagInCamera(
                         () -> 0.0, cameraPose3d, tagPose);
 
@@ -192,7 +195,7 @@ public class SimulatedTagCornerDetector {
                         // at least one corner is out of view, skip this one.
                         continue;
                     }
-                    blips.add(new BlipWithCorners(time, tag.getID(), tofloat(corners), tagInCamera));
+                    blips.add(new BlipWithCorners(time, tag.getID(), ArrayUtil.toFloat(corners), tagInCamera));
                 } else {
                     // ignore it
                     if (DEBUG) {
@@ -222,30 +225,27 @@ public class SimulatedTagCornerDetector {
         m_inst.flush();
     }
 
-    float[] tofloat(double[] d) {
-        float[] f = new float[d.length];
-        for (int i = 0; i < d.length; ++i) {
-            f[i] = (float) d[i];
-        }
-        return f;
-    }
-
     /**
-     * Return the transform from the camera pose to the tag pose.
+     * Return the transform from the z-bore world-relative camera pose to the
+     * x-out-of-the-page world-relative tag pose.
      * 
-     * This is the normal "x-forward" WPI style.
-     * 
-     * New! Includes noise.
+     * So, e.g. the translation of a tag on bore will have only a z component,
+     * and a tag in the "usual" orientation in front of the camera will have a
+     * rotation equal to Offset.TAG, which is three rotations, to transform the
+     * camera x (towards the right in the camera frame) to the tag x (towards the
+     * camera in the camera frame).
      * 
      * @param rand         should supply nextGaussian. Doublesupplier for
      *                     deterministic testing. supply Random.nextGaussian for
      *                     simulation, or 0 for real robot.
-     * @param cameraPose3d derived from ground-truth pose estimator
+     * @param cameraPose3d derived from ground-truth pose estimator, this is the
+     *                     true pose of the camera, with +z bore.
      * @param tagPose      canonical tag pose on the field, +x out of the page.
      */
     static Transform3d tagInCamera(
             DoubleSupplier rand, Pose3d cameraPose3d, Pose3d tagPose) {
 
+        // z-bore camera to +x-out-of-page tag.
         Transform3d tagInCamera = new Transform3d(cameraPose3d, tagPose);
 
         IsotropicNoiseSE2 n = VisionNoise.get(
@@ -275,15 +275,15 @@ public class SimulatedTagCornerDetector {
      */
     static boolean inFront(Transform3d tagInCamera) {
         Translation3d tagTranslationInCamera = tagInCamera.getTranslation();
-        double x = tagTranslationInCamera.getX();
-        if (x < 0) {
+        double z = tagTranslationInCamera.getZ();
+        if (z < 0) {
             if (DEBUG) {
-                System.out.printf("   behind (%6.2f) ", x);
+                System.out.printf("   behind (%6.2f) ", z);
             }
             return false;
         }
         if (DEBUG) {
-            System.out.printf(" in front (%6.2f) ", x);
+            System.out.printf(" in front (%6.2f) ", z);
         }
         return true;
     }
@@ -328,8 +328,8 @@ public class SimulatedTagCornerDetector {
      */
     static boolean inFOV(Transform3d tagInCamera) {
         Translation3d tagTranslationInCamera = tagInCamera.getTranslation();
-        double xpp = -1.0 * tagTranslationInCamera.getY() / tagTranslationInCamera.getX();
-        double ypp = -1.0 * tagTranslationInCamera.getZ() / tagTranslationInCamera.getX();
+        double xpp = tagTranslationInCamera.getX() / tagTranslationInCamera.getZ();
+        double ypp = tagTranslationInCamera.getY() / tagTranslationInCamera.getZ();
         if (Math.abs(xpp) < HFOV && Math.abs(ypp) < VFOV) {
             if (DEBUG) {
                 System.out.printf("  FOV IN xpp %6.2f ypp %6.2f ", xpp, ypp);
@@ -345,8 +345,8 @@ public class SimulatedTagCornerDetector {
 
     static boolean closeEnough(Transform3d tagInCamera) {
         Translation3d tagTranslationInCamera = tagInCamera.getTranslation();
-        double x = tagTranslationInCamera.getX();
-        return (x <= MAX_RANGE_M);
+        double z = tagTranslationInCamera.getZ();
+        return (z <= MAX_RANGE_M);
     }
 
     static boolean visible(Transform3d tagInCamera) {

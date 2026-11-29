@@ -19,7 +19,7 @@ import org.wpilib.math.geometry.Translation2d;
  * Transform sightings into field-relative targets.
  */
 public class TargetTranslator {
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = false;
 
     /** Ignore sightings farther away than this. */
     private static final double MAX_DISTANCE = 4.0;

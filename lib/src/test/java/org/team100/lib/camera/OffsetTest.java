@@ -15,6 +15,8 @@ import org.team100.lib.util.ImgUtil;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.linalg.MatBuilder;
+import org.wpilib.math.util.Nat;
 import org.wpilib.vision.apriltag.AprilTagDetection;
 import org.wpilib.vision.apriltag.AprilTagDetector;
 import org.wpilib.vision.apriltag.AprilTagDetector.Config;
@@ -43,12 +45,28 @@ import gtsam.noiseModel.Isotropic;
  * with fixed landmarks, fixed calibration, and variable pose.
  */
 public class OffsetTest {
+    private static final boolean DEBUG = false;
+
     static {
         try {
             OpenCvLoader.forceLoad();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @Test
+    void testfix() {
+        if (DEBUG)
+            System.out.println(Offset.FIX.getRotation().toMatrix());
+        TestUtil.verify(new Rotation3d(MatBuilder.fill(Nat.N3(), Nat.N3(), //
+                0, 0, 1, //
+                -1, 0, 0, //
+                0, -1, 0)), Offset.FIX.getRotation());
+        Rotation3d inCam = new Rotation3d(0, 0, Math.PI / 4).rotateBy(Offset.TAG);
+        // Rotation3d inCam = Offset.TAG.rotateBy(new Rotation3d(0, Math.PI / 4, 0));
+        if (DEBUG)
+            System.out.println(inCam.toMatrix());
     }
 
     @Test
@@ -127,17 +145,20 @@ public class OffsetTest {
             Values result = optimizer.optimize();
 
             // Print all results.
-            result.print("result");
+            if (DEBUG)
+                result.print("result");
 
             // Print the estimated (mean) pose.
             Pose3 result_pose0 = result.atPose3(pose0);
             Pose3d rp0 = Geometry.toPose3d(result_pose0);
-            System.out.printf("pose0 %s\n", rp0);
+            if (DEBUG)
+                System.out.printf("pose0 %s\n", rp0);
 
             // Print the estimated pose covariance.
             Marginals marginals = Marginals.QR(graph, result);
             Vector sigma = marginals.marginalCovariance(pose0).diagonal_cwiseSqrt();
-            sigma.print("pose0");
+            if (DEBUG)
+                sigma.print("pose0");
 
             // Compute the pose estimate in WPI rotations (NWU, different from Rot3).
             Point3 t0 = result_pose0.translation();
@@ -147,14 +168,16 @@ public class OffsetTest {
 
             // Print the estimated pose mean and std dev.
             // Our pose estimate std dev target is about 5 mm and 0.5 degrees.
-            System.out.println();
-            System.out.printf(
-                    " mean translation (%6.3f, %6.3f, %6.3f) rotation (%6.3f, %6.3f, %6.3f)\n",
-                    t3d.getX(), t3d.getY(), t3d.getZ(),
-                    r3d.getX(), r3d.getY(), r3d.getZ());
-            System.out.printf("sigma translation (%6.3f, %6.3f, %6.3f) rotation (%6.3f, %6.3f, %6.3f)\n",
-                    sigma.at(3), sigma.at(4), sigma.at(5), sigma.at(0), sigma.at(1), sigma.at(2));
-            System.out.println();
+            if (DEBUG) {
+                System.out.println();
+                System.out.printf(
+                        " mean translation (%6.3f, %6.3f, %6.3f) rotation (%6.3f, %6.3f, %6.3f)\n",
+                        t3d.getX(), t3d.getY(), t3d.getZ(),
+                        r3d.getX(), r3d.getY(), r3d.getZ());
+                System.out.printf("sigma translation (%6.3f, %6.3f, %6.3f) rotation (%6.3f, %6.3f, %6.3f)\n",
+                        sigma.at(3), sigma.at(4), sigma.at(5), sigma.at(0), sigma.at(1), sigma.at(2));
+                System.out.println();
+            }
 
             // with the tag in the lower-right corner of the YZ plane, the camera pose is
             // about a meter in -x, a little in +y and +z.
@@ -170,12 +193,13 @@ public class OffsetTest {
                 Point2 estimate = camera0.project(landmark);
                 Point2 measured = new Point2(corners[2 * i], corners[2 * i + 1]);
                 double error = measured.minus(estimate).norm();
-                System.out.printf(
-                        "landmark (%8.3f, %8.3f, %8.3f) measurement (%8.3f, %8.3f) estimate (%8.3f, %8.3f) error %8.3f\n",
-                        landmark.x(), landmark.y(), landmark.z(),
-                        measured.x(), measured.y(),
-                        estimate.x(), estimate.y(),
-                        error);
+                if (DEBUG)
+                    System.out.printf(
+                            "landmark (%8.3f, %8.3f, %8.3f) measurement (%8.3f, %8.3f) estimate (%8.3f, %8.3f) error %8.3f\n",
+                            landmark.x(), landmark.y(), landmark.z(),
+                            measured.x(), measured.y(),
+                            estimate.x(), estimate.y(),
+                            error);
             }
 
         } catch (

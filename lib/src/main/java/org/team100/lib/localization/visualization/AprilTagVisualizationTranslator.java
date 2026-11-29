@@ -63,7 +63,9 @@ public class AprilTagVisualizationTranslator {
 
             // Estimate the tag pose in the field frame.
             double blipTimeSec = (double) blip.getTimestamp() / 1e6;
+            // Robot field-relative pose
             Pose2d samplePose = sample(blipTimeSec);
+            // Field-relative +x-out-of-page tag pose
             Pose3d estimatedTagInField = estimatedTagInField(cameraOffset, samplePose, cameraToTag);
 
             // Log the norm of the translational error of the tag.
@@ -75,7 +77,7 @@ public class AprilTagVisualizationTranslator {
         return measurements;
     }
 
-    /** Sample the history at the frame timestamp. */
+    /** Sample the robot pose history at the frame timestamp. */
     private Pose2d sample(double timestamp) {
         // Note this pulls from the *old history*, not the *odometry-updated history*,
         // because we don't care about the latest odometry update.
@@ -89,6 +91,10 @@ public class AprilTagVisualizationTranslator {
     /**
      * Use the pose sample, camera offset, and tag-in-camera transform to estimate
      * the tag pose in the field frame.
+     * 
+     * @param cameraOffset from robot to z-bore camera
+     * @param pose         from field to robot 2d
+     * @param tagInCamera  from z-bore camera to x-out-of-page tag
      */
     private Pose3d estimatedTagInField(
             Transform3d cameraOffset, Pose2d pose, Transform3d tagInCamera) {

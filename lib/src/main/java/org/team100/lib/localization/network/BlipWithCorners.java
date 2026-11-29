@@ -33,7 +33,8 @@ public class BlipWithCorners {
      * @param pose      This uses the camera coordinate system, which has X to
      *                  the right, Y down, and Z forward.
      */
-    public BlipWithCorners(long timestamp,
+    public BlipWithCorners(
+            long timestamp,
             int id,
             float[] corners,
             Transform3d pose) {

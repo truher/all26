@@ -18,7 +18,7 @@ import org.wpilib.math.geometry.Pose2d;
  * Filter vision measurements to remove unreliable ones.
  */
 public class AprilTagFilter {
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = false;
     /** Discard results further than this from the previous one. */
     private static final double VISION_CHANGE_TOLERANCE_M = 0.25;
 

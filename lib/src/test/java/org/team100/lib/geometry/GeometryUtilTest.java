@@ -9,7 +9,6 @@ import org.team100.lib.geometry.se2.AccelerationSE2;
 import org.team100.lib.geometry.se2.VelocitySE2;
 import org.team100.lib.testing.TestUtil;
 import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Quaternion;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -20,6 +19,8 @@ import org.wpilib.math.linalg.MatBuilder;
 import org.wpilib.math.util.Nat;
 
 class GeometryUtilTest {
+    private static final boolean DEBUG = false;
+
     private static final double DELTA = 0.001;
 
     @Test
@@ -126,9 +127,11 @@ class GeometryUtilTest {
                         0, -1, 0)));
         Transform3d z0 = xFwdOffset.plus(toZForward);
         Rotation3d r = xFwdOffset.getRotation();
-        System.out.printf("xfwd %f %f %f\n", r.getX(), r.getY(), r.getZ());
+        if (DEBUG)
+            System.out.printf("xfwd %f %f %f\n", r.getX(), r.getY(), r.getZ());
         Rotation3d rz = z0.getRotation();
-        System.out.printf("z0 %f %f %f\n", rz.getX(), rz.getY(), rz.getZ());
+        if (DEBUG)
+            System.out.printf("z0 %f %f %f\n", rz.getX(), rz.getY(), rz.getZ());
         TestUtil.verify(new Rotation3d(-Math.PI / 4, 0, -Math.PI / 2), rz);
         // translation is unchanged
         TestUtil.verify(xFwdOffset.getTranslation(), z0.getTranslation());

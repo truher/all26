@@ -27,6 +27,8 @@ import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 
 public class FusedEstimatorTest {
+    private static final boolean DEBUG = false;
+
     private static final double DELTA = 0.001;
 
     private static final LoggerFactory log = new TestLoggerFactory(new TestPrimitiveLogger());
@@ -99,7 +101,8 @@ public class FusedEstimatorTest {
         estimator.update(0.00);
         vision = List.of(new VisionMeasurement(0.01, measurement));
         estimator.update(0.02);
-        estimator.dump();
+        if (DEBUG)
+            estimator.dump();
     }
 
     @Test

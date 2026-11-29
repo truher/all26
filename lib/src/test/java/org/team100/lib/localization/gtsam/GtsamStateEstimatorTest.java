@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.team100.lib.camera.Distortion;
 import org.team100.lib.camera.Intrinsic;
+import org.team100.lib.camera.Offset;
 import org.team100.lib.geometry.se2.VelocitySE2;
 import org.team100.lib.localization.ImmutableSwerveHistory;
 import org.team100.lib.logging.LoggerFactory;
@@ -243,8 +244,8 @@ public class GtsamStateEstimatorTest {
                 { 200.0, 0.0, 200.0 }, //
                 { 0.0, 200.0, 200.0 }, //
                 { 0.0, 0.0, 1.0 } });
-        // this is a WPI-land offset
-        Transform3d offset = new Transform3d();
+        // from x-fwd to z-bore x-right
+        Transform3d offset = Offset.FIX;
         vision = List.of(new Corners(
                 0.01,
                 landmark,
@@ -326,8 +327,8 @@ public class GtsamStateEstimatorTest {
                 { 200.0, 0.0, 200.0 }, //
                 { 0.0, 200.0, 200.0 }, //
                 { 0.0, 0.0, 1.0 } });
-        // in WPI-land there is no offset, the CAM offset is applied later.
-        Transform3d offset = new Transform3d();
+        // from x-fwd to z-bore x-right
+        Transform3d offset = Offset.FIX;
         vision = List.of(new Corners(
                 0.01,
                 landmark,

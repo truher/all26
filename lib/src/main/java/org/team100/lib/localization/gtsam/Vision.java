@@ -9,12 +9,9 @@ import org.team100.lib.camera.Distortion;
 import org.team100.lib.camera.Intrinsic;
 import org.team100.lib.experiments.Experiment;
 import org.team100.lib.experiments.Experiments;
-import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Translation3d;
-import org.wpilib.math.linalg.MatBuilder;
-import org.wpilib.math.util.Nat;
 
 import gtsam.FixedLagSmoother.KeyTimestampMap;
 import gtsam.Key;
@@ -27,27 +24,8 @@ import gtsam.noiseModel.Diagonal;
 import gtsam.noiseModel.Robust;
 import gtsam.noiseModel.mEstimator.Huber;
 
-/**
- * TODO: remove the odometry stuff from this class, do it elsewhere.
- */
 public class Vision {
-
-    /**
-     * The camera coordinates is z-forward, x-right, but the camera
-     * "offset" is measured in x-forward, z-up coordinates (because
-     * it's simpler to think about). Add this transform to get
-     * the actual offset, with the z-axis pointing in the right
-     * direction.  So this rotates the camera so the z axis
-     * is pointing where the x axis used to be pointing.
-     */
-    static final Transform3d CAM = new Transform3d(
-            Translation3d.ZERO,
-            new Rotation3d(MatBuilder.fill(Nat.N3(), Nat.N3(), //
-                    0, 0, 1, //
-                    -1, 0, 0, //
-                    0, -1, 0)));
-
-    // the camera itself is good to a pixel; the apriltag detector
+    // The camera itself is good to a pixel; the apriltag detector
     // might be good to a few pixels, depending on the lens, and the
     // lens calibration might be good to a pixel.
     // TODO: look carefully at camera accuracy
@@ -66,9 +44,7 @@ public class Vision {
             Diagonal.Sigmas(new Vector2(2, 2)));
 
     /**
-     * TODO: move the constants here to the class, make this not static.
-     * 
-     * @return the list of microsecond timestamps that need pose values, timestamps,
+     * @return A list of microsecond timestamps that need pose values, timestamps,
      *         prior factors, and between factors (if possible).
      */
     static Collection<Long> vision(
@@ -96,7 +72,8 @@ public class Vision {
         Key x = Keys.poseKey(timestamp);
         Translation3d landmark = corner.landmark();
         Translation2d measurement = corner.measurement();
-        Transform3d offset = corner.offset().plus(CAM);
+        // z axis is pointing down the bore, x to the right.
+        Transform3d offset = corner.offset();
         Intrinsic intrinsic = corner.intrinsic();
         Distortion distortion = corner.distortion();
 

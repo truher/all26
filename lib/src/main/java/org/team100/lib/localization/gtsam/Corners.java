@@ -7,7 +7,12 @@ import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Translation3d;
 
 /**
- * The camera offset here uses x-forward coordinates not camera coordinates.
+ * @param timestamp   seconds
+ * @param landmark    in world coordinates
+ * @param measurement (u,v) camera coordinates (u-right, v-down)
+ * @param offset      from robot (x-fwd) to camera (z-bore x-right)
+ * @param intrinsic
+ * @param distortion
  */
 public record Corners(
         double timestamp,

@@ -2,7 +2,6 @@ package org.team100.lib.localization.map;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -71,7 +70,7 @@ public class FieldTagMap {
     }
 
     /** All the tags in the map. */
-    public Collection<FieldTag100> all() {
+    public Iterable<FieldTag100> all() {
         return m_tags.values();
     }
 

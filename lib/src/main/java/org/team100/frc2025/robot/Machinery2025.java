@@ -22,6 +22,8 @@ import org.team100.lib.localization.fused.UpdatedEstimate;
 import org.team100.lib.localization.map.FieldSymmetry;
 import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.localization.simulation.GroundTruth;
+import org.team100.lib.localization.simulation.SimulatedTagCornerDetector;
+import org.team100.lib.localization.simulation.StateError;
 import org.team100.lib.localization.visualization.AprilTagVisualizer;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.TotalCurrentLog;
@@ -34,6 +36,7 @@ import org.team100.lib.subsystems.swerve.kinodynamics.SwerveKinodynamics;
 import org.team100.lib.subsystems.swerve.kinodynamics.SwerveKinodynamicsFactory;
 import org.team100.lib.subsystems.swerve.module.SwerveModuleCollection;
 import org.team100.lib.targeting.Targets;
+import org.team100.lib.targeting.simulation.SimulatedTargetWriter;
 import org.team100.lib.uncertainty.NoisyPose2d;
 import org.team100.lib.uncertainty.NoisyStateSE2;
 import org.team100.lib.util.CanId;
@@ -81,7 +84,7 @@ public class Machinery2025 {
         fieldLogger = field;
         LoggerFactory driveLog = logger.name("Drive");
 
-        //////////////////////////////////////////////
+        ////////////////////////////////////
         //
         // DRIVETRAIN
         //
@@ -120,20 +123,17 @@ public class Machinery2025 {
                 driveLog,
                 proxyEstimator,
                 swerveLocal);
-        new AprilTagVisualizer(
-                driveLog, fieldLogger,
-                t -> m_drive.getState(t).state(),
-                layout);
+        new AprilTagVisualizer(fieldLogger, t -> m_drive.getState(t).state());
         new RobotPoseVisualization(fieldLogger, () -> m_drive.getState(), "robot");
 
-        //////////////////////////////////////////////
+        ////////////////////////////////////
         //
         // TARGETING
         //
         m_targets = new Targets(
                 driveLog, fieldLogger, 0.2, t -> m_drive.getState(t).state());
 
-        //////////////////////////////////////////////
+        ////////////////////////////////////
         //
         // SUBSYSTEMS
         //
@@ -142,7 +142,7 @@ public class Machinery2025 {
         m_climber = new Climber2025(logger, currentLog, new CanId(13), CANPort.CAN_S0);
         m_climberIntake = new ClimberIntake(logger, currentLog, new CanId(14), CANPort.CAN_S0);
 
-        //////////////////////////////////////////////
+        ////////////////////////////////////
         //
         // VISUALIZATIONS
         //
@@ -150,7 +150,7 @@ public class Machinery2025 {
         new CalgamesViz(m_mech);
         new ClimberVisualization(m_climber, m_climberIntake);
 
-        //////////////////////////////////////////////
+        ////////////////////////////////////
         //
         // LED INDICATOR
         //
@@ -159,9 +159,20 @@ public class Machinery2025 {
 
         ////////////////////////////////////////////////////////////
         ///
-        /// GROUND TRUTH
+        /// GROUND TRUTH and SIMULATION
         ///
-        m_groundTruth = new GroundTruth(fieldLogger, logger, symmetry, m_swerveKinodynamics, m_modules, layout);
+        m_groundTruth = new GroundTruth(m_swerveKinodynamics, m_modules);
+        // Visualization of the simulated "ground truth" of the robot pose.
+        new RobotPoseVisualization(fieldLogger, m_groundTruth::get, "ground truth");
+
+        // Simulated camera uses the ground truth because the real cameras are not aware
+        // of the pose estimate.
+        SimulatedTagCornerDetector.get(layout::all, m_groundTruth::get);
+        LoggerFactory simLog = logger.name("Simulation");
+        SimulatedTargetWriter.get(simLog, symmetry, m_groundTruth::get);
+
+        // Log the difference between the ground truth and estimated state
+        new StateError(logger, m_groundTruth::get, () -> m_drive.getState(Takt.get()));
     }
 
     public void resetPose(NoisyPose2d p) {

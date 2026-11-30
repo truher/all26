@@ -25,54 +25,22 @@ import org.wpilib.math.geometry.Transform3d;
  */
 public class AprilTagVisualizationTranslator {
     private final DoubleFunction<StateSE2> m_history;
-    private final FieldTagMap m_layout;
     private final PoseFromCorners m_estimator;
-    private final DoubleLogger m_log_tag_error;
 
-    public AprilTagVisualizationTranslator(
-            LoggerFactory parent,
-            DoubleFunction<StateSE2> history,
-            FieldTagMap layout) {
-        LoggerFactory log = parent.type(this);
+    public AprilTagVisualizationTranslator(DoubleFunction<StateSE2> history) {
         m_history = history;
-        m_layout = layout;
         m_estimator = new PoseFromCorners();
-        m_log_tag_error = log.doubleLogger(Level.DEBUG, "tag error");
     }
 
     public List<Measurement> convert(Camera camera, BlipWithCorners[] blips) {
         Transform3d cameraOffset = Offset.get(camera).offset();
-
         List<Measurement> measurements = new ArrayList<>();
-
         for (BlipWithCorners blip : blips) {
-
-            // Camera-to-tag.
             Transform3d cameraToTag = m_estimator.pose(camera, blip);
-
-            // Look up the pose of the tag in the field frame.
-            Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(blip.getId());
-            if (!tagInFieldOpt.isPresent()) {
-                // This shouldn't happen, but it does.
-                System.out.printf("WARNING: VisionDataProvider24: no tag for id %d\n", blip.getId());
-                continue;
-            }
-
-            // Field-to-tag, canonical pose from JSON map.
-            Pose3d tagInField = tagInFieldOpt.get();
-
-            // Estimate the tag pose in the field frame.
             double blipTimeSec = (double) blip.getTimestamp() / 1e6;
-            // Robot field-relative pose
-            Pose2d samplePose = sample(blipTimeSec);
-            // Field-relative +x-out-of-page tag pose
-            Pose3d estimatedTagInField = estimatedTagInField(cameraOffset, samplePose, cameraToTag);
-
-            // Log the norm of the translational error of the tag.
-            m_log_tag_error.log(
-                    () -> tagInField.minus(estimatedTagInField).getTranslation().getNorm());
-
-            measurements.add(new Measurement(blipTimeSec, estimatedTagInField));
+            Pose2d pose = sample(blipTimeSec);
+            Pose3d fieldToTag = fieldToTag(cameraOffset, pose, cameraToTag);
+            measurements.add(new Measurement(blipTimeSec, fieldToTag));
         }
         return measurements;
     }
@@ -92,18 +60,17 @@ public class AprilTagVisualizationTranslator {
      * Use the pose sample, camera offset, and tag-in-camera transform to estimate
      * the tag pose in the field frame.
      * 
-     * @param cameraOffset from robot to z-bore camera
-     * @param pose         from field to robot 2d
-     * @param tagInCamera  from z-bore camera to x-out-of-page tag
+     * @param robotToCamera from robot to z-bore camera
+     * @param pose          from field to robot 2d
+     * @param cameraToTag   from z-bore camera to x-out-of-page tag
      */
-    private Pose3d estimatedTagInField(
-            Transform3d cameraOffset, Pose2d pose, Transform3d tagInCamera) {
-        // Field-to-robot
-        Pose3d pose3d = new Pose3d(pose);
+    private Pose3d fieldToTag(
+            Transform3d robotToCamera, Pose2d pose, Transform3d cameraToTag) {
+        Pose3d fieldToRobot = new Pose3d(pose);
         // Field-to-robot plus robot-to-camera = field-to-camera
-        Pose3d cameraPose = pose3d.transformBy(cameraOffset);
+        Pose3d fieldToCamera = fieldToRobot.transformBy(robotToCamera);
         // Given the historical pose, where do we think the tag is?
-        return cameraPose.transformBy(tagInCamera);
+        return fieldToCamera.transformBy(cameraToTag);
     }
 
 }

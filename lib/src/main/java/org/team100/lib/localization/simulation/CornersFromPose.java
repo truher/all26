@@ -90,7 +90,6 @@ public class CornersFromPose {
      */
     private double v() {
         // std dev is one pixel.
-        // return m_rand.nextGaussian();
         return m_noise.getAsDouble();
     }
 

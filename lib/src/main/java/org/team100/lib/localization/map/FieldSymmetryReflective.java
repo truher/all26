@@ -25,6 +25,11 @@ public class FieldSymmetryReflective implements FieldSymmetry {
         return m_alliance.get().orElse(Alliance.BLUE) == Alliance.BLUE;
     }
 
+    @Override
+    public Optional<Alliance> alliance() {
+        return m_alliance.get();
+    }
+
     /** Inverts x */
     @Override
     public Translation2d image(Translation2d x) {

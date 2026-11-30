@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 import org.team100.frc2025.field.FieldConstants2025;
 import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Offset;
+import org.team100.lib.coherence.Cache;
 import org.team100.lib.coherence.Takt;
 import org.team100.lib.experiments.Experiment;
 import org.team100.lib.experiments.Experiments;
@@ -32,6 +33,8 @@ import org.wpilib.networktables.StructArrayPublisher;
  * 
  * This uses a separate client NT instance, so there will be weird delays due to
  * NT rate-limiting -- these are realistic and so should be handled correctly.
+ * 
+ * Self-updates through Cache.
  */
 public class SimulatedTargetWriter {
     private static final boolean DEBUG = false;
@@ -76,6 +79,8 @@ public class SimulatedTargetWriter {
                                     PubSubOption.periodic(0.01),
                                     PubSubOption.SEND_ALL));
         }
+        // update repeatedly
+        Cache.ofSideEffect(this::run);
     }
 
     public static SimulatedTargetWriter get(

@@ -2,6 +2,7 @@ package org.team100.lib.reference.se2;
 
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 import org.team100.frc2026.field.FieldConstants2026;
 import org.team100.lib.geometry.r2.StateR2;
@@ -12,6 +13,7 @@ import org.team100.lib.state.StateR1;
 import org.team100.lib.state.StateSE2;
 import org.team100.lib.targeting.Solution;
 import org.team100.lib.targeting.Solver;
+import org.wpilib.driverstation.Alliance;
 import org.wpilib.math.geometry.Translation2d;
 
 /** Use a delegate for cartesian reference, and a target for rotation. */
@@ -20,14 +22,17 @@ public class TargetReferenceSE2 implements ReferenceSE2 {
     private final ReferenceSE2 m_delegate;
     private final Solver m_solver;
     private final BooleanSupplier m_override;
+    private final Supplier<Optional<Alliance>> m_alliance;
 
     public TargetReferenceSE2(
             ReferenceSE2 delegate,
             Solver solver,
-            BooleanSupplier override) {
+            BooleanSupplier override,
+            Supplier<Optional<Alliance>> alliance) {
         m_delegate = delegate;
         m_solver = solver;
         m_override = override;
+        m_alliance = alliance;
     }
 
     public void initialize(StateSE2 measurement) {
@@ -58,6 +63,7 @@ public class TargetReferenceSE2 implements ReferenceSE2 {
         if (!m_override.getAsBoolean())
             return state;
         Optional<Translation2d> oTarget = FieldConstants2026.TARGET(
+                m_alliance.get(),
                 state.translation());
         if (oTarget.isEmpty())
             return state;
@@ -76,6 +82,7 @@ public class TargetReferenceSE2 implements ReferenceSE2 {
         if (!m_override.getAsBoolean())
             return control;
         Optional<Translation2d> oTarget = FieldConstants2026.TARGET(
+                m_alliance.get(),
                 control.translation());
         if (oTarget.isEmpty())
             return control;

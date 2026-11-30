@@ -71,13 +71,15 @@ public class DoubleCircleAuton implements AnnotatedCommand {
         TrajectorySE2Factory trajectoryFactory = new TrajectorySE2Factory(new_constraints);
         PathSE2Factory pathFactory = new PathSE2Factory();
         planner = new TrajectorySE2Planner(pathFactory, trajectoryFactory);
+        // TODO: clean this
         DriveWithTrajectoryFunctionWithOverride navigate = new DriveWithTrajectoryFunctionWithOverride(
                 log,
                 machinery.m_drive,
                 controller,
                 machinery.m_trajectoryViz,
                 this::t1, m_solver,
-                this::inAllianceZone);
+                this::inAllianceZone,
+                symmetry::alliance);
         Command extendWhenInNeutralZone = toggle(
                 this::inNeutralZone,
                 machinery.m_intakeExtend.goToExtendedPositionEndlessly(),
@@ -165,7 +167,8 @@ public class DoubleCircleAuton implements AnnotatedCommand {
     }
 
     private boolean inAllianceZone() {
-        return FieldConstants2026.isInAllianceZone(machinery.m_drive.getState().translation());
+        return FieldConstants2026.isInAllianceZone(symmetry.alliance(),
+                machinery.m_drive.getState().translation());
     }
 
     private boolean intakeExtended() {

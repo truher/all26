@@ -6,18 +6,13 @@ import org.team100.lib.coherence.Takt;
 import org.team100.lib.experiments.Experiment;
 import org.team100.lib.experiments.Experiments;
 import org.team100.lib.geometry.se2.VelocitySE2;
-import org.team100.lib.localization.map.FieldSymmetry;
-import org.team100.lib.localization.map.FieldTagMap;
-import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.state.StateSE2;
 import org.team100.lib.subsystems.swerve.kinodynamics.SwerveDriveKinematics100;
 import org.team100.lib.subsystems.swerve.kinodynamics.SwerveKinodynamics;
 import org.team100.lib.subsystems.swerve.module.SwerveModuleCollection;
 import org.team100.lib.subsystems.swerve.module.state.SwerveModuleDeltas;
 import org.team100.lib.subsystems.swerve.module.state.SwerveModulePositions;
-import org.team100.lib.targeting.simulation.SimulatedTargetWriter;
 import org.team100.lib.util.TimeInterpolatableBuffer100;
-import org.team100.lib.visualization.RobotPoseVisualization;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Twist2d;
@@ -35,8 +30,6 @@ public class GroundTruth {
     private final SwerveModuleCollection m_modules;
     private final TimeInterpolatableBuffer100<StateSE2> m_estimates;
     private final SideEffect m_cache;
-    private final SimulatedTagCornerDetector m_tagSim;
-    private final SimulatedTargetWriter m_targetSim;
 
     // this only ever walks forward in time so we can just use
     // mutable fields instead of the full history with a key
@@ -46,13 +39,8 @@ public class GroundTruth {
     private SwerveModulePositions previousMeasurement;
 
     public GroundTruth(
-            LoggerFactory fieldLogger,
-            LoggerFactory logger,
-            FieldSymmetry symmetry,
             SwerveKinodynamics kinodynamics,
-            SwerveModuleCollection modules,
-            FieldTagMap layout) {
-        LoggerFactory simLog = logger.name("Simulation");
+            SwerveModuleCollection modules) {
         m_kinematics = kinodynamics.getKinematics();
         m_modules = modules;
 
@@ -62,16 +50,8 @@ public class GroundTruth {
         m_estimates = new TimeInterpolatableBuffer100<>(
                 0.2, Takt.get(), initialEstimate);
 
-        // Visualization of the simulated "ground truth" of the robot pose.
-        new RobotPoseVisualization(fieldLogger, this::get, "ground truth");
-
         // the side-effect is updating the history and then publishing sightings
         m_cache = Cache.ofSideEffect(this::update);
-
-        // Simulated camera uses the ground truth because the real cameras are not aware
-        // of the pose estimate.
-        m_tagSim = SimulatedTagCornerDetector.get(layout, m_estimates::get);
-        m_targetSim = SimulatedTargetWriter.get(simLog, symmetry, m_estimates::get);
 
         previousTimestamp = Takt.get();
         previousEstimate = initialEstimate;
@@ -95,10 +75,6 @@ public class GroundTruth {
                 newMeasurement);
         m_estimates.put(timestamp, newEstimate);
 
-        // Publish the simulated tag and target sightings.
-        m_tagSim.run();
-        m_targetSim.run();
-
         previousTimestamp = timestamp;
         previousEstimate = newEstimate;
         previousMeasurement = newMeasurement;
@@ -108,8 +84,15 @@ public class GroundTruth {
      * Update, if required, and return the state for the current time.
      */
     public StateSE2 get() {
+        return get(Takt.get());
+    }
+
+    /**
+     * Update, if required, and return the state for the specified time.
+     */
+    public StateSE2 get(double t) {
         m_cache.run();
-        return m_estimates.get(Takt.get());
+        return m_estimates.get(t);
     }
 
     /**

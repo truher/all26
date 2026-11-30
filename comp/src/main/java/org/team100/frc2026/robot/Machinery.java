@@ -28,6 +28,7 @@ import org.team100.lib.localization.gtsam.GtsamStateEstimator;
 import org.team100.lib.localization.map.FieldSymmetry;
 import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.localization.simulation.GroundTruth;
+import org.team100.lib.localization.simulation.SimulatedTagCornerDetector;
 import org.team100.lib.localization.simulation.StateError;
 import org.team100.lib.localization.visualization.AprilTagVisualizer;
 import org.team100.lib.logging.LoggerFactory;
@@ -47,6 +48,7 @@ import org.team100.lib.subsystems.swerve.module.SwerveModuleCollection;
 import org.team100.lib.targeting.CachedSolution;
 import org.team100.lib.targeting.ProxySolver;
 import org.team100.lib.targeting.Targets;
+import org.team100.lib.targeting.simulation.SimulatedTargetWriter;
 import org.team100.lib.uncertainty.IsotropicNoiseSE2;
 import org.team100.lib.uncertainty.NoisyPose2d;
 import org.team100.lib.uncertainty.NoisyStateSE2;
@@ -90,7 +92,7 @@ public class Machinery implements AutoCloseable {
     public Machinery(LoggerFactory logger, LoggerFactory fieldLogger, TotalCurrentLog currentLog) {
         LoggerFactory driveLog = logger.name("Drive");
 
-        //////////
+        //
         //
         // DRIVETRAIN
         //
@@ -139,14 +141,12 @@ public class Machinery implements AutoCloseable {
                 driveLog,
                 m_proxyEstimator,
                 swerveLocal);
-        new AprilTagVisualizer(
-                driveLog, fieldLogger,
-                t -> m_drive.getState(t).state(), layout);
+        new AprilTagVisualizer(fieldLogger, t -> m_drive.getState(t).state());
         new RobotPoseVisualization(fieldLogger, () -> m_drive.getState(), "robot");
         new SwerveHistoryVisualization(fieldLogger, m_drive);
         new CameraVisualizer();
 
-        //////////
+        //
         //
         // TARGETING
         //
@@ -154,10 +154,13 @@ public class Machinery implements AutoCloseable {
         // Targeting from 2026: aim at the hub, or at the alliance zone.
 
         Targeter targeter = new Targeter(() -> m_drive.getState().translation());
-        m_solver = new ProxySolver(targeter::forRange);
+        // TODO: clean this
+        m_solver = new ProxySolver(
+                range -> targeter.forRange(MatchState.getAlliance(), range));
 
         Supplier<Optional<Translation2d>> target = () -> {
             return FieldConstants2026.TARGET(
+                    symmetry.alliance(),
                     m_drive.getState().translation());
         };
 
@@ -168,7 +171,7 @@ public class Machinery implements AutoCloseable {
 
         m_targets = new Targets(driveLog, fieldLogger, 0.2, t -> m_drive.getState(t).state());
 
-        ///////////
+        //
         //
         // SUBSYSTEMS
         //
@@ -178,13 +181,13 @@ public class Machinery implements AutoCloseable {
         m_feeder = new Feeder(logger, currentLog, m_shooter);
         m_conveyor = new Conveyor(logger, currentLog);
 
-        ///////////
+        //
         //
         // VISUALIZATIONS
         //
         m_trajectoryViz = new TrajectoryVisualization(fieldLogger);
 
-        ///////////
+        //
         //
         // INDICATOR
         //
@@ -193,11 +196,20 @@ public class Machinery implements AutoCloseable {
 
         ////////////////////////////////////////////////////////////
         ///
-        /// GROUND TRUTH
+        /// GROUND TRUTH and SIMULATION
         ///
-        m_groundTruth = new GroundTruth(
-                fieldLogger, logger, symmetry, m_swerveKinodynamics, m_modules, layout);
+        m_groundTruth = new GroundTruth(m_swerveKinodynamics, m_modules);
 
+        // Visualization of the simulated "ground truth" of the robot pose.
+        new RobotPoseVisualization(fieldLogger, m_groundTruth::get, "ground truth");
+
+        // Simulated camera uses the ground truth because the real cameras are not aware
+        // of the pose estimate.
+        SimulatedTagCornerDetector.get(layout::all, m_groundTruth::get);
+        LoggerFactory simLog = logger.name("Simulation");
+        SimulatedTargetWriter.get(simLog, symmetry, m_groundTruth::get);
+
+        // Log the difference between the ground truth and estimated state
         new StateError(logger, m_groundTruth::get, () -> m_drive.getState(Takt.get()));
 
         ///////////////////////////////////

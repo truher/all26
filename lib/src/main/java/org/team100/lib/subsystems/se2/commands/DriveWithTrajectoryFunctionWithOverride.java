@@ -1,7 +1,9 @@
 package org.team100.lib.subsystems.se2.commands;
 
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import org.team100.lib.commands.MoveAndHold;
 import org.team100.lib.controller.se2.ControllerSE2;
@@ -17,7 +19,7 @@ import org.team100.lib.subsystems.se2.commands.helper.VelocityReferenceControlle
 import org.team100.lib.targeting.Solver;
 import org.team100.lib.trajectory.se2.TrajectorySE2;
 import org.team100.lib.visualization.TrajectoryVisualization;
-
+import org.wpilib.driverstation.Alliance;
 import org.wpilib.math.geometry.Pose2d;
 
 /**
@@ -38,6 +40,7 @@ public class DriveWithTrajectoryFunctionWithOverride extends MoveAndHold {
     private final Function<Pose2d, TrajectorySE2> m_trajectoryFn;
     private final Solver m_solver;
     private final BooleanSupplier m_override;
+    private final Supplier<Optional<Alliance>> m_alliance;
 
     /**
      * Non-null when the command is active (between initialize and end), null
@@ -52,7 +55,8 @@ public class DriveWithTrajectoryFunctionWithOverride extends MoveAndHold {
             TrajectoryVisualization viz,
             Function<Pose2d, TrajectorySE2> trajectoryFn,
             Solver solver,
-            BooleanSupplier override) {
+            BooleanSupplier override,
+            Supplier<Optional<Alliance>> alliance) {
         m_log = parent.type(this);
         m_logDone = m_log.booleanLogger(Level.DEBUG, "done");
         m_logToGo = m_log.doubleLogger(Level.TRACE, "to go");
@@ -62,6 +66,7 @@ public class DriveWithTrajectoryFunctionWithOverride extends MoveAndHold {
         m_trajectoryFn = trajectoryFn;
         m_solver = solver;
         m_override = override;
+        m_alliance = alliance;
         addRequirements(m_drive);
     }
 
@@ -71,7 +76,7 @@ public class DriveWithTrajectoryFunctionWithOverride extends MoveAndHold {
         m_viz.setViz(trajectory);
         ReferenceSE2 reference = new TrajectoryReferenceSE2(m_log, trajectory);
         ReferenceSE2 override = new TargetReferenceSE2(
-                reference, m_solver, m_override);
+                reference, m_solver, m_override, m_alliance);
         m_referenceController = new VelocityReferenceControllerSE2(
                 m_log, m_drive, m_controller, override);
     }

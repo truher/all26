@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Offset;
+import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.state.StateSE2;
 import org.team100.lib.testing.TestUtil;
@@ -64,14 +65,14 @@ public class SimulatedTagCornerDetectorTest {
     }
 
     @Test
-    void testSimple() throws IOException {
+    void testCrash() throws IOException {
         List<Camera> cameras = List.of(Camera.SIM0, Camera.SIM1, Camera.SIM2, Camera.SIM3);
         FieldTagMap layout = new FieldTagMap("2025-reefscape.json");
+        StateSE2 state = new StateSE2(new Pose2d(2.6576, 4.0259, Rotation2d.ZERO));
         // right in front of tag 7
         SimulatedTagCornerDetector sim = new SimulatedTagCornerDetector(
-                cameras,
-                layout,
-                x -> new StateSE2(new Pose2d(2.6576, 4.0259, Rotation2d.ZERO)));
+                cameras, layout::all, x -> state);
+        // just make sure it doesn't crash
         sim.run();
     }
 
@@ -82,7 +83,7 @@ public class SimulatedTagCornerDetectorTest {
         // tag in front, x towards camera
         Pose3d tagPose = new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI));
         Transform3d tagInCamera = SimulatedTagCornerDetector.tagInCamera(
-                () -> 0.0, cameraPose3d, tagPose);
+                cameraPose3d, new FieldTag100(0, tagPose));
         // tag appears +z away
         assertEquals(0, tagInCamera.getTranslation().getX(), DELTA);
         assertEquals(0, tagInCamera.getTranslation().getY(), DELTA);
@@ -100,7 +101,7 @@ public class SimulatedTagCornerDetectorTest {
         // tag in front, x towards camera
         Pose3d tagPose = new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI));
         Transform3d tagInCamera = SimulatedTagCornerDetector.tagInCamera(
-                () -> 0.0, cameraPose3d, tagPose);
+                cameraPose3d, new FieldTag100(0, tagPose));
         // camera in world +y yields image +x
         assertEquals(1, tagInCamera.getTranslation().getX(), DELTA);
         assertEquals(0, tagInCamera.getTranslation().getY(), DELTA);
@@ -119,7 +120,7 @@ public class SimulatedTagCornerDetectorTest {
         // tag in front, x towards camera
         Pose3d tagPose = new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI));
         Transform3d tagInCamera = SimulatedTagCornerDetector.tagInCamera(
-                () -> 0.0, cameraPose3d, tagPose);
+                cameraPose3d, new FieldTag100(0, tagPose));
 
         // camera pan left => image +x
         assertEquals(0.707, tagInCamera.getTranslation().getX(), DELTA);

@@ -6,20 +6,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.function.DoubleFunction;
-import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 
 import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Offset;
+import org.team100.lib.coherence.Cache;
 import org.team100.lib.coherence.Takt;
 import org.team100.lib.experiments.Experiment;
 import org.team100.lib.experiments.Experiments;
-import org.team100.lib.geometry.Metrics;
 import org.team100.lib.localization.map.FieldTag100;
-import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.localization.network.BlipWithCorners;
 import org.team100.lib.state.StateSE2;
-import org.team100.lib.uncertainty.IsotropicNoiseSE2;
-import org.team100.lib.uncertainty.VisionNoise;
 import org.team100.lib.util.ArrayUtil;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
@@ -35,23 +32,17 @@ import org.wpilib.networktables.StructArrayPublisher;
 
 /**
  * Publishes AprilTag BlipWithCorners sightings on Network Tables, just like
- * real
- * cameras would.
+ * real cameras would.
  * 
  * This uses a separate client NT instance, so there will be weird delays due to
  * NT rate-limiting -- these are realistic and so should be handled correctly.
  * 
- * TODO: I made the mistake of modeling *error* as *noise* in this class, which
- * is wrong.
+ * Self-updates through cache.
  * 
- * The cameras have pretty low noise and pretty high repeatability but also
- * nontrivial error.
- * 
- * So fix that.
+ * TODO: add "error" here, but not using gaussian noise.
  */
 public class SimulatedTagCornerDetector {
     private static final boolean DEBUG = false;
-    private static final boolean PUBLISH_DEBUG = false;
     // these are the extents of the normalized image coordinates
     // i.e. in WPILib coordinates this would be Y/X and Z/X.
     // our real cameras can see horizontally to about
@@ -72,15 +63,7 @@ public class SimulatedTagCornerDetector {
     private static final double MEAN_DELAY = 0.085;
     private static final double STDEV_DELAY = 0.02;
 
-    /**
-     * This is an awful hack that scales the "accuracy" from Wang2016 to obtain a
-     * "noise" level.
-     * TODO: measure the actual (low) noise, and model the accuracy correctly here.
-     */
-    private static final double NOISE_RATIO = 0.25;
-
-    private final List<Camera> m_cameras;
-    private final FieldTagMap m_layout;
+    private final Supplier<Iterable<FieldTag100>> m_tags;
     /** Estimate for the given timestamp in seconds */
     private final DoubleFunction<StateSE2> m_history;
 
@@ -91,19 +74,18 @@ public class SimulatedTagCornerDetector {
     private final CornersFromPose m_corners;
 
     /**
-     * 
-     * @param cameras
-     * @param layout
+     * @param cameras all the cameras that exist
+     * @param tags    source of iterables of tags that exist. The expectation is
+     *                that some of the list may change between updates, e.g. for
+     *                moveable targets.
      * @param history pose history by timestamp (sec)
      */
     public SimulatedTagCornerDetector(
-            List<Camera> cameras,
-            FieldTagMap layout,
+            Iterable<Camera> cameras,
+            Supplier<Iterable<FieldTag100>> tags,
             DoubleFunction<StateSE2> history) {
-        m_cameras = cameras;
-        m_layout = layout;
+        m_tags = tags;
         m_history = history;
-        m_publishers = new HashMap<>();
         // Use a separate instance so that the timestamps are written realistically.
         m_inst = NetworkTableInstance.create();
         // This is a client just like the camera is a client.
@@ -112,7 +94,8 @@ public class SimulatedTagCornerDetector {
         m_rand = new Random();
         // corner noise std dev is one pixel.
         m_corners = new CornersFromPose(m_rand::nextGaussian);
-        for (Camera camera : m_cameras) {
+        m_publishers = new HashMap<>();
+        for (Camera camera : cameras) {
             // see tag_detector.py
             // name is "vision/{IDENTITY}/blips_with_corners"
             String name = "vision/" + camera.getSerial() + "/blips_with_corners";
@@ -121,15 +104,16 @@ public class SimulatedTagCornerDetector {
                     m_inst.getStructArrayTopic(
                             name, BlipWithCorners.struct).publish(PubSubOption.KEEP_DUPLICATES));
         }
+        // update repeatedly
+        Cache.ofSideEffect(this::run);
     }
 
     public static SimulatedTagCornerDetector get(
-            FieldTagMap layout, DoubleFunction<StateSE2> history) {
+            Supplier<Iterable<FieldTag100>> layout, DoubleFunction<StateSE2> history) {
         return new SimulatedTagCornerDetector(
                 List.of(Camera.SIM0, Camera.SIM1, Camera.SIM2, Camera.SIM3),
                 layout,
                 history);
-
     }
 
     public void run() {
@@ -137,92 +121,94 @@ public class SimulatedTagCornerDetector {
             // Real robot, but without simulated cameras.
             return;
         }
-        if (DEBUG)
-            System.out.println("simulated tag detector");
 
-        // fetch the pose from a little while ago
-        double actualDelay = MEAN_DELAY + m_rand.nextGaussian() * STDEV_DELAY;
-        double timestampS = Takt.get() - actualDelay;
-        Pose2d pose = m_history.apply(timestampS).pose();
-
-        // Use exactly the history lookup timestamp.
-        long time = (long) (timestampS * 1000000.0);
-
-        Pose3d robotPose3d = new Pose3d(pose);
-        if (DEBUG) {
-            System.out.printf("robot pose X %6.2f Y %6.2f Z %6.2f R %6.2f P %6.2f Y %6.2f \n",
-                    robotPose3d.getTranslation().getX(), robotPose3d.getTranslation().getY(),
-                    robotPose3d.getTranslation().getZ(), robotPose3d.getRotation().getX(),
-                    robotPose3d.getRotation().getY(), robotPose3d.getRotation().getZ());
-        }
+        // Loop through all cameras.
         for (Map.Entry<Camera, StructArrayPublisher<BlipWithCorners>> entry : m_publishers.entrySet()) {
             Camera camera = entry.getKey();
             StructArrayPublisher<BlipWithCorners> publisher = entry.getValue();
 
-            List<BlipWithCorners> blips = new ArrayList<>();
-            // z-bore camera pose relative to robot
-            Transform3d cameraOffset = Offset.get(camera).offset();
-            // z-bore camera pose relative to world
-            Pose3d cameraPose3d = robotPose3d.plus(cameraOffset);
+            // Each camera gets a slightly different timestamp.
+            double timestampS = getTimestampS();
 
-            for (FieldTag100 tag : m_layout.all()) {
-                if (DEBUG) {
-                    System.out.printf("camera %12s ", camera.name());
-                }
-                // +x out of the page, relative to world
-                Pose3d tagPose = tag.getPose();
-                if (DEBUG) {
-                    System.out.printf("tag id: %2d tag pose: X %6.2f Y %6.2f Z %6.2f R %6.2f P %6.2f Y %6.2f ",
-                            tag.getID(), tagPose.getTranslation().getX(), tagPose.getTranslation().getY(),
-                            tagPose.getTranslation().getZ(), tagPose.getRotation().getX(), tagPose.getRotation().getY(),
-                            tagPose.getRotation().getZ());
-                }
+            // Global camera pose for that timestamp.
+            Pose3d cameraPose = cameraPose(camera, timestampS);
 
-                // Transform3d tagInCamera = tagInCamera(
-                // () -> m_rand.nextGaussian(), cameraPose3d, tagPose);
-                // transform from z-bore-in-world to x-out-of-page-in-world.
-                Transform3d tagInCamera = tagInCamera(
-                        () -> 0.0, cameraPose3d, tagPose);
+            // The set of all tags that exist, and maybe can be seen.
+            Iterable<FieldTag100> tags = m_tags.get();
 
-                if (visible(tagInCamera)) {
-                    // publish it
-                    if (DEBUG) {
-                        System.out.print("VISIBLE ");
-                    }
+            // A blip for each visible tag.
+            List<BlipWithCorners> blips = getBlips(timestampS, camera, cameraPose, tags);
 
-                    double[] corners = m_corners.corners(camera, tagInCamera);
-                    if (corners == null) {
-                        // at least one corner is out of view, skip this one.
-                        continue;
-                    }
-                    blips.add(new BlipWithCorners(time, tag.getID(), ArrayUtil.toFloat(corners), tagInCamera));
-                } else {
-                    // ignore it
-                    if (DEBUG) {
-                        System.out.print(" . ");
-                    }
-                }
-                if (DEBUG) {
-                    System.out.printf("camera: X %6.2f Y %6.2f Z %6.2f R %6.2f P %6.2f Y %6.2f",
-                            cameraOffset.getTranslation().getX(), cameraOffset.getTranslation().getY(),
-                            cameraOffset.getTranslation().getZ(), cameraOffset.getRotation().getX(),
-                            cameraOffset.getRotation().getY(), cameraOffset.getRotation().getZ());
-                    Translation3d tagTranslationInCamera = tagInCamera.getTranslation();
-                    Rotation3d tagRotationInCamera = tagInCamera.getRotation();
-                    System.out.printf(" tag in camera: X %6.2f Y %6.2f Z %6.2f  R %6.2f P %6.2f Y %6.2f\n",
-                            tagTranslationInCamera.getX(), tagTranslationInCamera.getY(),
-                            tagTranslationInCamera.getZ(), tagRotationInCamera.getX(), tagRotationInCamera.getY(),
-                            tagRotationInCamera.getZ());
-                }
-            }
-
-            publisher.set(
-                    blips.toArray(new BlipWithCorners[0]));
-            if (PUBLISH_DEBUG) {
-                System.out.printf("%s\n", blips);
-            }
+            // Publish everything this camera sees.
+            publisher.set(blips.toArray(new BlipWithCorners[0]));
         }
+        // Publish immediately.
         m_inst.flush();
+    }
+
+    private Pose3d cameraPose(Camera camera, double timestampS) {
+        // The robot pose from a little while ago.
+        Pose2d pose = m_history.apply(timestampS).pose();
+        Pose3d worldToRobot = new Pose3d(pose);
+        printPose(worldToRobot);
+
+        // z-bore camera pose relative to robot
+        Transform3d robotToCamera = Offset.get(camera).offset();
+        printOffset(robotToCamera);
+
+        // Apply camera offset to robot pose to get global camera pose.
+        return worldToRobot.plus(robotToCamera);
+    }
+
+    /**
+     * A timestamp from a little while ago, with noise. The delay and noise are
+     * about the same as what a real camera does.
+     */
+    private double getTimestampS() {
+        double actualDelay = MEAN_DELAY + m_rand.nextGaussian() * STDEV_DELAY;
+        return Takt.get() - actualDelay;
+    }
+
+    /** For each tag, maybe make a blip */
+    private List<BlipWithCorners> getBlips(
+            double timestampS,
+            Camera camera,
+            Pose3d worldToCamera,
+            Iterable<FieldTag100> tags) {
+        // Use exactly the history lookup timestamp in the blip payload.
+        long timeUs = (long) (timestampS * 1000000.0);
+        List<BlipWithCorners> blips = new ArrayList<>();
+        // Loop through all tags.
+        for (FieldTag100 tag : tags) {
+            // Blip exists if the tag is visible.
+            BlipWithCorners blip = tagToBlip(timeUs, camera, worldToCamera, tag);
+            if (blip == null)
+                continue;
+            blips.add(blip);
+        }
+        return blips;
+    }
+
+    /** Return a blip for this tag, if it is visible. */
+    private BlipWithCorners tagToBlip(
+            long timeUs,
+            Camera camera,
+            Pose3d cameraPose3d,
+            FieldTag100 tag) {
+        // transform from z-bore-in-world to x-out-of-page-in-world.
+        Transform3d cameraToTag = tagInCamera(cameraPose3d, tag);
+        printDebug(camera, tag, cameraToTag);
+        if (!visible(cameraToTag)) {
+            // Failed the tag-pose checks.
+            return null;
+        }
+        double[] corners = m_corners.corners(camera, cameraToTag);
+        if (corners == null) {
+            // At least one corner is outside the camera FOV.
+            return null;
+        }
+        return new BlipWithCorners(
+                timeUs, tag.getID(), ArrayUtil.toFloat(corners), cameraToTag);
     }
 
     /**
@@ -234,40 +220,16 @@ public class SimulatedTagCornerDetector {
      * rotation equal to Offset.TAG, which is three rotations, to transform the
      * camera x (towards the right in the camera frame) to the tag x (towards the
      * camera in the camera frame).
-     * 
-     * @param rand         should supply nextGaussian. Doublesupplier for
-     *                     deterministic testing. supply Random.nextGaussian for
-     *                     simulation, or 0 for real robot.
-     * @param cameraPose3d derived from ground-truth pose estimator, this is the
-     *                     true pose of the camera, with +z bore.
-     * @param tagPose      canonical tag pose on the field, +x out of the page.
+     *
+     * @param camera derived from ground-truth pose estimator, this is the
+     *               true pose of the camera, with +z bore.
+     * @param tag
      */
-    static Transform3d tagInCamera(
-            DoubleSupplier rand, Pose3d cameraPose3d, Pose3d tagPose) {
-
+    static Transform3d tagInCamera(Pose3d cameraPose3d, FieldTag100 tag) {
+        // +x out of the page, relative to world
+        Pose3d tagPose = tag.getPose();
         // z-bore camera to +x-out-of-page tag.
-        Transform3d tagInCamera = new Transform3d(cameraPose3d, tagPose);
-
-        IsotropicNoiseSE2 n = VisionNoise.get(
-                tagInCamera.getTranslation().getNorm(),
-                Metrics.offAxisAngleRad(tagInCamera));
-
-        Translation3d t = tagInCamera.getTranslation();
-        Translation3d tnoise = new Translation3d(
-                n.cartesian() * rand.getAsDouble(),
-                n.cartesian() * rand.getAsDouble(),
-                n.cartesian() * rand.getAsDouble())
-                .times(NOISE_RATIO);
-        t = t.plus(tnoise);
-
-        Rotation3d r = tagInCamera.getRotation();
-        Rotation3d rnoise = new Rotation3d(
-                n.rotation() * rand.getAsDouble(),
-                n.rotation() * rand.getAsDouble(),
-                n.rotation() * rand.getAsDouble())
-                .times(NOISE_RATIO);
-        r = r.rotateBy(rnoise);
-        return new Transform3d(t, r);
+        return new Transform3d(cameraPose3d, tagPose);
     }
 
     /**
@@ -363,6 +325,45 @@ public class SimulatedTagCornerDetector {
             return false;
         }
         return true;
+    }
+
+    /** Print the robot pose. */
+    private static void printPose(Pose3d worldToRobot) {
+        if (!DEBUG)
+            return;
+        System.out.printf("robot pose X %6.2f Y %6.2f Z %6.2f R %6.2f P %6.2f Y %6.2f \n",
+                worldToRobot.getTranslation().getX(), worldToRobot.getTranslation().getY(),
+                worldToRobot.getTranslation().getZ(), worldToRobot.getRotation().getX(),
+                worldToRobot.getRotation().getY(), worldToRobot.getRotation().getZ());
+
+    }
+
+    /** Print the camera offset. */
+    private static void printOffset(Transform3d cameraOffset) {
+        if (!DEBUG)
+            return;
+        System.out.printf("camera: X %6.2f Y %6.2f Z %6.2f R %6.2f P %6.2f Y %6.2f",
+                cameraOffset.getTranslation().getX(), cameraOffset.getTranslation().getY(),
+                cameraOffset.getTranslation().getZ(), cameraOffset.getRotation().getX(),
+                cameraOffset.getRotation().getY(), cameraOffset.getRotation().getZ());
+    }
+
+    /** Print some debugging stuff. */
+    private static void printDebug(Camera camera, FieldTag100 tag, Transform3d tagInCamera) {
+        if (!DEBUG)
+            return;
+        System.out.printf("camera %12s ", camera.name());
+        Pose3d tagPose = tag.getPose();
+        System.out.printf("tag id: %2d tag pose: X %6.2f Y %6.2f Z %6.2f R %6.2f P %6.2f Y %6.2f ",
+                tag.getID(), tagPose.getTranslation().getX(), tagPose.getTranslation().getY(),
+                tagPose.getTranslation().getZ(), tagPose.getRotation().getX(), tagPose.getRotation().getY(),
+                tagPose.getRotation().getZ());
+        Translation3d tagTranslationInCamera = tagInCamera.getTranslation();
+        Rotation3d tagRotationInCamera = tagInCamera.getRotation();
+        System.out.printf(" tag in camera: X %6.2f Y %6.2f Z %6.2f  R %6.2f P %6.2f Y %6.2f\n",
+                tagTranslationInCamera.getX(), tagTranslationInCamera.getY(),
+                tagTranslationInCamera.getZ(), tagRotationInCamera.getX(), tagRotationInCamera.getY(),
+                tagRotationInCamera.getZ());
     }
 
 }

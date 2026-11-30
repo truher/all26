@@ -27,6 +27,9 @@ import org.wpilib.math.geometry.Translation2d;
  */
 public interface FieldSymmetry {
 
+    // TODO: maybe remove this
+    Optional<Alliance> alliance();
+
     Translation2d image(Translation2d x);
 
     default Translation2d[] image(Translation2d[] x) {

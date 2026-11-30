@@ -1,5 +1,6 @@
 package org.team100.lib.localization.map;
 
+import org.team100.lib.util.StrUtil;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -77,7 +78,7 @@ public class FieldTag100 {
 
     @Override
     public String toString() {
-        return "tag [" + m_id + "  " + m_pose + "]";
+        return "tag [" + m_id + "  " + StrUtil.poseStr(m_pose) + "]";
     }
 
 }

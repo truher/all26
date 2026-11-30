@@ -6,7 +6,7 @@ import java.util.function.Supplier;
 
 import org.team100.frc2026.field.FieldConstants2026;
 import org.team100.lib.targeting.FiringParameters;
-
+import org.wpilib.driverstation.Alliance;
 import org.wpilib.math.geometry.Translation2d;
 
 /**
@@ -59,9 +59,9 @@ public class Targeter {
      * Empty if there is no valid solution for that range (e.g. it's too far or too
      * close)
      */
-    public Optional<FiringParameters> forRange(double rangeM) {
+    public Optional<FiringParameters> forRange(Optional<Alliance> alliance, double rangeM) {
         Translation2d p = m_position.get();
-        if (FieldConstants2026.isInAllianceZone(p)) {
+        if (FieldConstants2026.isInAllianceZone(alliance, p)) {
             return m_score.forRange(rangeM);
         }
         return m_lob.forRange(rangeM);

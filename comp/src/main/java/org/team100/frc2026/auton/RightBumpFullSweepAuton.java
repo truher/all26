@@ -68,7 +68,8 @@ public class RightBumpFullSweepAuton implements AnnotatedCommand {
                                         .andThen(machinery.m_intake.intake())).withTimeout(4),
 
                                 Commands.waitUntil(() -> FieldConstants2026
-                                        .isInAllianceZone(machinery.m_drive.getState().translation())),
+                                        .isInAllianceZone(symmetry.alliance(),
+                                        machinery.m_drive.getState().translation())),
                                 parallel(
                                         machinery.m_intake.stop(),
                                         machinery.m_intakeExtend.goToRetractedPosition(),

@@ -13,9 +13,9 @@ import org.team100.lib.state.StateSE2;
 import org.wpilib.math.geometry.Pose2d;
 
 /**
- * Observes a pose supplier, publishes to the glass Field2d widget, which wants
- * an array of doubles, and separately to AdvantageScope, which wants a Pose2d
- * struct.
+ * Observes a pose supplier, publishes to glass and AdvantageScope.
+ * 
+ * Registers itself with LogPoller.
  */
 public class RobotPoseVisualization {
     /**

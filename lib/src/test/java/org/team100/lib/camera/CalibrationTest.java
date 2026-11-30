@@ -8,7 +8,6 @@ import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.opencv.core.Mat;
 import org.team100.lib.localization.gtsam.Geometry;
-import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.testing.TestUtil;
 import org.team100.lib.util.CDF;
 import org.team100.lib.util.ImgUtil;
@@ -53,6 +52,8 @@ import gtsam.noiseModel.Isotropic;
  */
 public class CalibrationTest {
     private static final boolean DEBUG = false;
+    private static final Pose3d ORIGIN = new Pose3d(0, 0, 0, new Rotation3d(0, 0, Math.PI));
+
     static {
         try {
             OpenCvLoader.forceLoad();
@@ -110,7 +111,7 @@ public class CalibrationTest {
                 double[] corners = r.getCorners();
 
                 int id = r.getId();
-                Translation3d[] landmarks = landmarks(id);
+                Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, id);
 
                 addFactor(id, pose_key, calib_key, sfm_noise, graph, landmarks, corners, 0);
                 addFactor(id, pose_key, calib_key, sfm_noise, graph, landmarks, corners, 1);
@@ -260,7 +261,7 @@ public class CalibrationTest {
             PinholeCamera<Cal3DS2> camera0 = PinholeCamera.PinholeCameraCal3DS2(result_pose0, result_cal);
             for (AprilTagDetection r : detector.detect(image)) {
                 int id = r.getId();
-                Translation3d[] landmarks = landmarks(id);
+                Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, id);
                 double[] corners = r.getCorners();
                 for (int i = 0; i < 4; ++i) {
                     Translation3d li = landmarks[i];
@@ -284,7 +285,7 @@ public class CalibrationTest {
             PinholeCamera<Cal3DS2> camera1 = PinholeCamera.PinholeCameraCal3DS2(result_pose1, result_cal);
             for (AprilTagDetection r : detector.detect(rotated_image)) {
                 int id = r.getId();
-                Translation3d[] landmarks = landmarks(id);
+                Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, id);
                 double[] corners = r.getCorners();
                 for (int i = 0; i < 4; ++i) {
                     Translation3d li = landmarks[i];
@@ -308,7 +309,7 @@ public class CalibrationTest {
             PinholeCamera<Cal3DS2> camera2 = PinholeCamera.PinholeCameraCal3DS2(result_pose2, result_cal);
             for (AprilTagDetection r : detector.detect(rotated_image2)) {
                 int id = r.getId();
-                Translation3d[] landmarks = landmarks(id);
+                Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, id);
                 double[] corners = r.getCorners();
                 for (int i = 0; i < 4; ++i) {
                     Translation3d li = landmarks[i];
@@ -346,7 +347,7 @@ public class CalibrationTest {
             if (r.getHamming() > 0)
                 continue;
             int id = r.getId();
-            Translation3d[] landmarks = landmarks(id);
+            Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, id);
             // System.out.println(Arrays.toString(landmarks));
             double[] corners = r.getCorners();
             addFactor(id, pose, calib_key, sfm_noise, graph, landmarks, corners, 0);
@@ -426,57 +427,6 @@ public class CalibrationTest {
         // should be (0, 0)
         if (DEBUG)
             System.out.printf("errV %f %f\n", errV.at(0), errV.at(1));
-    }
-
-    /**
-     * the tag array starts at the lower left, scans to the right,
-     * then up, in the YZ plane.
-     */
-    @Test
-    void testCenters() {
-        if (DEBUG)
-            System.out.println("testCenters");
-        // spacing is 0.0635*1.25 = 0.0793
-        TestUtil.verify(new Translation3d(0, 0, 0), center(0).getTranslation());
-        TestUtil.verify(new Translation3d(0, -0.079, 0), center(1).getTranslation());
-        TestUtil.verify(new Translation3d(0, 0, 0.079), center(10).getTranslation());
-        for (int i = 0; i < 100; ++i) {
-            Pose3d c = center(i);
-            if (DEBUG)
-                System.out.printf("%3d %6.3f %6.3f %6.3f\n", i, c.getX(), c.getY(), c.getZ());
-        }
-    }
-
-    /**
-     * Center pose of the given tag id. Tag "zero" is at the origin.
-     * 
-     * In the Tangram image, zero is lower left, one is to the right of that,
-     * ten is above zero, etc.
-     * 
-     * This uses camear coordinates, x-right, y-down, z-forward.
-     * 
-     * This uses WPI coordinates for tags facing the camera:
-     * x towards the camera, y-right, z-up.
-     * 
-     * The tag orientation is facing the camera, normal out of the page.
-     */
-    Pose3d center(int tagId) {
-        double marker_length = 0.0635;
-        int marker_grid_width = 10;
-        double tag_spacing = 0.25;
-        int col = tagId % marker_grid_width;
-        int row = tagId / marker_grid_width;
-        double grid_spacing = marker_length * (1 + tag_spacing);
-        double y = -1.0 * col * grid_spacing;
-        double z = row * grid_spacing;
-        return new Pose3d(0, y, z, new Rotation3d(0, 0, Math.PI));
-    }
-
-    /** Corner landmarks in the YZ plane. */
-    Translation3d[] landmarks(int tagId) {
-        Pose3d center = center(tagId);
-        FieldTag100 tag = new FieldTag100(tagId, 0.0635, center);
-        return tag.corners();
     }
 
 }

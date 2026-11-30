@@ -46,14 +46,9 @@ public class AprilTagVisualizer {
     private CameraReader<BlipWithCorners> m_reader;
 
     public AprilTagVisualizer(
-            LoggerFactory parent,
             LoggerFactory fieldLogger,
-            DoubleFunction<StateSE2> history,
-            FieldTagMap layout) {
-        LoggerFactory log = parent.type(this);
-
-        m_translator = new AprilTagVisualizationTranslator(
-                log, history, layout);
+            DoubleFunction<StateSE2> history) {
+        m_translator = new AprilTagVisualizationTranslator(history);
         m_allTags = new TrailingHistory<>();
         NetworkTableInstance inst = NetworkTableInstance.getDefault();
         // TODO: remove the publisher here, i don't care about 3d views.

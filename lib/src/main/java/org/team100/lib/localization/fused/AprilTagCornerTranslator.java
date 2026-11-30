@@ -71,8 +71,7 @@ public class AprilTagCornerTranslator {
             double blipTimeSec = (double) blip.getTimestamp() / 1e6;
             Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(id);
             if (!tagInFieldOpt.isPresent()) {
-                // This shouldn't happen, but it does.
-                System.out.printf("WARNING: no tag for id %d\n", id);
+                // This can happen when using the calibration target.
                 continue;
             }
             // transform from world to tag with +x out-of-page.

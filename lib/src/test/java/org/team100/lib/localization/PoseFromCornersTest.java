@@ -18,7 +18,7 @@ public class PoseFromCornersTest {
         Camera camera = Camera.SIM0;
         // tag squarely in front of the camera
         double[] corners = { 500, 600, 600, 600, 600, 500, 500, 500 };
-        Transform3d pose = estimator.pose(camera, corners);
+        Transform3d pose = estimator.pose(camera, 1, corners);
         if (DEBUG)
             System.out.println(pose.getRotation().toMatrix());
         // pose is in the center, on the bore, and rotated.

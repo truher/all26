@@ -18,7 +18,7 @@ import org.wpilib.math.geometry.Translation3d;
  */
 public class CalibrationTarget {
     /** Distance between corners in meters */
-    private static double MARKER_LENGTH = 0.0635;
+    public static double MARKER_LENGTH = 0.0635;
     /** Grid is 10x10 */
     private static int MARKER_GRID_WIDTH = 10;
     /** Space between tags is 25% of the tag length */
@@ -59,7 +59,7 @@ public class CalibrationTarget {
      * In the Tangram image, zero is lower left, one is to the right of that,
      * ten is above zero, etc.
      * 
-     * This uses camear coordinates, x-right, y-down, z-forward.
+     * This uses camera coordinates, x-right, y-down, z-forward.
      * 
      * This uses WPI coordinates for tags facing the camera:
      * x towards the camera, y-right, z-up.

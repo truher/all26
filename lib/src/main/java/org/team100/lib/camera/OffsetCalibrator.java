@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.network.BlipWithCorners;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
@@ -60,7 +61,7 @@ public class OffsetCalibrator {
         m_queue = new EnumMap<>(Camera.class);
         m_meanLoggers = new EnumMap<>(Camera.class);
         m_sigmaLoggers = new EnumMap<>(Camera.class);
-        m_solver = new GtsamOffsetSolver();
+        m_solver = new GtsamOffsetSolver(FieldTag100.FIELD_TAG_SIZE_M);
         // this is the same as the experiment setup; we need the "onchange".
         String name = "Solve Camera->Tag";
         m_enable = new NamedChooser<>(name);

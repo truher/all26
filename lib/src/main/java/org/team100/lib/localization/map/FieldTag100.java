@@ -24,11 +24,12 @@ public class FieldTag100 {
      * 
      * We sometimes use different sizes (e.g. for calibration).
      */
-    private static final double FIELD_TAG_SIZE_M = 0.1651;
+    public static final double FIELD_TAG_SIZE_M = 0.1651;
     private final int m_id;
     private final double m_size;
     private final Pose3d m_pose;
     private final Translation3d[] m_corners;
+
 
     /** Use the default field tag size, 6.5 inches. */
     public FieldTag100(int ID, Pose3d pose) {

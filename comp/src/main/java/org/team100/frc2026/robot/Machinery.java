@@ -1,5 +1,7 @@
 package org.team100.frc2026.robot;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -12,6 +14,7 @@ import org.team100.frc2026.subsystems.IntakeExtend;
 import org.team100.frc2026.subsystems.Shooter;
 import org.team100.frc2026.targeting.Targeter;
 import org.team100.lib.camera.CameraVisualizer;
+import org.team100.lib.camera.OrbitingCalibrationTarget;
 import org.team100.lib.coherence.Takt;
 import org.team100.lib.config.CurrentLimit;
 import org.team100.lib.geometry.se2.VelocitySE2;
@@ -26,6 +29,7 @@ import org.team100.lib.localization.fused.UpdatedEstimate;
 import org.team100.lib.localization.gtsam.CornerReader;
 import org.team100.lib.localization.gtsam.GtsamStateEstimator;
 import org.team100.lib.localization.map.FieldSymmetry;
+import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.localization.simulation.GroundTruth;
 import org.team100.lib.localization.simulation.SimulatedTagCornerDetector;
@@ -203,9 +207,18 @@ public class Machinery implements AutoCloseable {
         // Visualization of the simulated "ground truth" of the robot pose.
         new RobotPoseVisualization(fieldLogger, m_groundTruth::get, "ground truth");
 
+        OrbitingCalibrationTarget orbiting = new OrbitingCalibrationTarget(m_groundTruth::get);
+
+        Supplier<Iterable<FieldTag100>> alltags = () -> {
+            List<FieldTag100> all = new ArrayList<>();
+            layout.all().forEach(all::add);
+            orbiting.get().forEach(all::add);
+            return all;
+        };
+
         // Simulated camera uses the ground truth because the real cameras are not aware
         // of the pose estimate.
-        SimulatedTagCornerDetector.get(layout::all, m_groundTruth::get);
+        SimulatedTagCornerDetector.get(alltags, m_groundTruth::get);
         LoggerFactory simLog = logger.name("Simulation");
         SimulatedTargetWriter.get(simLog, symmetry, m_groundTruth::get);
 

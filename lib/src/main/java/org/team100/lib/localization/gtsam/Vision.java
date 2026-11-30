@@ -57,7 +57,7 @@ public class Vision {
         Set<Long> timestamps = new TreeSet<>();
         for (Corners corner : corners) {
             projection(corner, newFactors, newValues, newTimestamps);
-            timestamps.add((long) (corner.timestamp() * 1e6));
+            timestamps.add((long) (corner.timestamp * 1e6));
         }
         return timestamps;
     }
@@ -68,14 +68,14 @@ public class Vision {
             NonlinearFactorGraph newFactors,
             Values newValues,
             KeyTimestampMap newTimestamps) {
-        double timestamp = corner.timestamp();
+        double timestamp = corner.timestamp;
         Key x = Keys.poseKey(timestamp);
-        Translation3d landmark = corner.landmark();
-        Translation2d measurement = corner.measurement();
+        Translation3d landmark = corner.landmark;
+        Translation2d measurement = corner.measurement;
         // z axis is pointing down the bore, x to the right.
-        Transform3d offset = corner.offset();
-        Intrinsic intrinsic = corner.intrinsic();
-        Distortion distortion = corner.distortion();
+        Transform3d offset = corner.offset;
+        Intrinsic intrinsic = corner.intrinsic;
+        Distortion distortion = corner.distortion;
 
         newFactors.add(PlanarProjectionFactor1.newPlanarProjectionFactor1(
                 x,

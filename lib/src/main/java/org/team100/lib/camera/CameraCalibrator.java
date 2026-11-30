@@ -23,7 +23,7 @@ public class CameraCalibrator {
     private CameraReader<BlipWithCorners> m_reader;
 
     public CameraCalibrator(LoggerFactory parent) {
-                m_queue = new EnumMap<>(Camera.class);
+        m_queue = new EnumMap<>(Camera.class);
 
         // this is the same as the experiment setup; we need the "onchange".
         String name = "Solve Camera Calibration";

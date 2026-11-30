@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.network.BlipWithCorners;
 import org.team100.lib.testing.TestUtil;
 import org.team100.lib.uncertainty.NoisyTransform3d;
@@ -17,7 +18,7 @@ public class GtsamOffsetSolverTest {
 
     @Test
     void test0() {
-        GtsamOffsetSolver solver = new GtsamOffsetSolver();
+        GtsamOffsetSolver solver = new GtsamOffsetSolver(FieldTag100.FIELD_TAG_SIZE_M);
         // cx = cy = 550.
         Camera camera = Camera.SIM0;
         List<BlipWithCorners> blips = List.of(
@@ -41,8 +42,8 @@ public class GtsamOffsetSolverTest {
         // tag is in the YZ plane, camera is in the XY plane,
         // for the camera to look at it, roll 90 CCW, then yaw 90 right.
         // to move the tag so the camera can see it, invert the rotation,
-        // e.g. pitch 90 up, yaw 90 left 
-        TestUtil.verify(new Rotation3d(0, -Math.PI / 2, Math.PI/2 ), r);
+        // e.g. pitch 90 up, yaw 90 left
+        TestUtil.verify(new Rotation3d(0, -Math.PI / 2, Math.PI / 2), r);
     }
 
 }

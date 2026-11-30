@@ -43,11 +43,14 @@ public class GtsamOffsetSolver {
     private final shared_ptr<Isotropic> m_posePriorNoise;
     private final Translation3d[] m_landmarks;
 
-    public GtsamOffsetSolver() {
+    /**
+     * @param size tag size in meters.
+     */
+    public GtsamOffsetSolver(double size) {
         m_pixelNoise = Isotropic.Sigma(2, 0.5);
         m_posePriorNoise = Isotropic.Sigma(6, 100.0);
-        // Tag normal pointing along -x facing the camera at the origin.
-        FieldTag100 tag = new FieldTag100(100, 0.1651,
+        // FRC-sized tag at the origin with +x normal pointing along world -x.
+        FieldTag100 tag = new FieldTag100(1, size,
                 new Pose3d(new Translation3d(), new Rotation3d(0, 0, Math.PI)));
         m_landmarks = tag.corners();
     }

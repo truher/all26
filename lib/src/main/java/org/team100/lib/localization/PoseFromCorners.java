@@ -1,8 +1,6 @@
 package org.team100.lib.localization;
 
 import java.io.IOException;
-import java.util.EnumMap;
-import java.util.Map;
 
 import org.opencv.calib3d.Calib3d;
 import org.opencv.core.Mat;
@@ -13,6 +11,7 @@ import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Distortion;
 import org.team100.lib.camera.Intrinsic;
 import org.team100.lib.camera.Offset;
+import org.team100.lib.localization.map.AllTags;
 import org.team100.lib.localization.network.BlipWithCorners;
 import org.team100.lib.util.ArrayUtil;
 import org.wpilib.math.geometry.Transform3d;
@@ -26,10 +25,6 @@ import org.wpilib.vision.camera.OpenCvLoader;
  * doing the pose estimation on the Raspberry Pi.
  */
 public class PoseFromCorners {
-    private static final boolean DEBUG = false;
-
-    private static final double TAG_SIZE_M = 0.1651;
-
     static {
         try {
             OpenCvLoader.forceLoad();
@@ -44,10 +39,7 @@ public class PoseFromCorners {
             new Point(1, -1),
             new Point(-1, -1));
 
-    private final Map<Camera, AprilTagPoseEstimator> estimators;
-
     public PoseFromCorners() {
-        estimators = new EnumMap<>(Camera.class);
     }
 
     /**
@@ -56,11 +48,15 @@ public class PoseFromCorners {
      * This yields the tag pose in the camera frame, where the lens is pointing
      * along the +z axis, and the tag normal is "out of the page" along the +x axis.
      */
-    Transform3d pose(Camera camera, double[] detectedCorners) {
+    Transform3d pose(Camera camera, int id, double[] detectedCorners) {
         double[] corners = correctedCorners(camera, detectedCorners);
         double[] homography = getOpenCvHomographyArray(corners);
-        AprilTagPoseEstimator estimator = estimators.computeIfAbsent(
-                camera, this::makeEstimator);
+
+        Intrinsic i = Intrinsic.get(camera);
+        AprilTagPoseEstimator.Config conf = new AprilTagPoseEstimator.Config(
+                AllTags.SIZE_FOR_ID(id), i.fx(), i.fy(), i.cx(), i.cy());
+        AprilTagPoseEstimator estimator = new AprilTagPoseEstimator(conf);
+
         // this method produces stderr noise but works better.
         return estimator.estimate(homography, corners).plus(Offset.TAG_TRANSFORM);
         // this method produces really bad results, like really bad.
@@ -74,19 +70,10 @@ public class PoseFromCorners {
      * along the +z axis, and the tag normal is "out of the page" along the +x axis.
      */
     public Transform3d pose(Camera camera, BlipWithCorners blip) {
+        int id = blip.getId();
         float[] corners = blip.getCorners();
         double[] dCorners = ArrayUtil.toDouble(corners);
-        return pose(camera, dCorners);
-    }
-
-    private AprilTagPoseEstimator makeEstimator(Camera camera) {
-        Intrinsic i = Intrinsic.get(camera);
-        if (DEBUG) {
-            System.out.printf("intrinsic %s\n", i);
-        }
-        AprilTagPoseEstimator.Config conf = new AprilTagPoseEstimator.Config(
-                TAG_SIZE_M, i.fx(), i.fy(), i.cx(), i.cy());
-        return new AprilTagPoseEstimator(conf);
+        return pose(camera, id, dCorners);
     }
 
     static double[] getOpenCvHomographyArray(double[] corners) {
@@ -133,5 +120,4 @@ public class PoseFromCorners {
                 dstL[3].x, dstL[3].y };
         return correctedCorners;
     }
-
 }

@@ -118,7 +118,7 @@ public class OffsetTest {
             assertEquals(0, r.getHamming());
 
             // The tag is at the origin, facing the camera.
-            FieldTag100 tag = new FieldTag100(100, 0.1651,
+            FieldTag100 tag = new FieldTag100(100,
                     new Pose3d(new Translation3d(), new Rotation3d(0, 0, Math.PI)));
 
             // Add a projection factor for each corner.

@@ -103,7 +103,11 @@ public enum Experiment {
      * 
      * Don't play music.
      */
-    Quiet("Quiet");
+    Quiet("Quiet"),
+    /**
+     * Publish simulated calibration targets orbiting the robot pose.
+     */
+    OrbitCalibration("Orbit Calibration");
 
     /** Show this at startup */
     public final String description;

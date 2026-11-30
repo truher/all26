@@ -35,8 +35,7 @@ public class TagToCorners {
 
             Optional<FieldTag100> tagOpt = m_layout.getTag(id);
             if (tagOpt.isEmpty()) {
-                // This shouldn't happen, but it does.
-                System.out.printf("WARNING: VisionDataProvider24: no tag for id %d\n", blip.getId());
+                // this happens for calibration tags.
                 continue;
             }
             Translation3d[] landmarks = tagOpt.get().corners();

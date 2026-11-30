@@ -75,8 +75,7 @@ public class CornersFromPoseTest {
 
     @Test
     void test1() {
-        double TAG_SIZE_M = 0.1651;
-        double h = TAG_SIZE_M / 2;
+        double h = FieldTag100.FIELD_TAG_SIZE_M / 2;
         // tag in camera is rotated a bit.
         // note the names for the rotation arguments are wrong. these
         // are the rotation components around the x, y, and z axes,

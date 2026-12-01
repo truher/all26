@@ -37,7 +37,7 @@ public class AprilTagVisualizationTranslator {
         List<Measurement> measurements = new ArrayList<>();
         for (BlipWithCorners blip : blips) {
             Transform3d cameraToTag = m_estimator.pose(camera, blip);
-            double blipTimeSec = (double) blip.getTimestamp() / 1e6;
+            double blipTimeSec = blip.getTimestampSec();
             Pose2d pose = sample(blipTimeSec);
             Pose3d fieldToTag = fieldToTag(cameraOffset, pose, cameraToTag);
             measurements.add(new Measurement(blipTimeSec, fieldToTag));

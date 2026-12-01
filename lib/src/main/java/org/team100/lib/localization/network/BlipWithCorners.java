@@ -84,6 +84,10 @@ public class BlipWithCorners {
         return timestamp;
     }
 
+    public double getTimestampSec() {
+        return (double) timestamp / 1e6;
+    }
+
     /** Apriltag id number */
     public int getId() {
         return id;

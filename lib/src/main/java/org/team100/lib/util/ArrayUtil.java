@@ -17,4 +17,12 @@ public class ArrayUtil {
         return f;
     }
 
+    public static double[] times(double a, double[] x) {
+        double[] y = new double[x.length];
+        for (int i = 0; i < x.length; ++i) {
+            y[i] = a * x[i];
+        }
+        return y;
+    }
+
 }

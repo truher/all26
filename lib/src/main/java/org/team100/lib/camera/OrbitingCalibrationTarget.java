@@ -40,16 +40,19 @@ public class OrbitingCalibrationTarget {
         // 4 sec on each camera, 4 cameras
         Transform3d offset = m_offsets.get((int) (t / 4) % 4);
         // 1m away
-        Transform3d out = new Transform3d(1, 0, 0, new Rotation3d());
+        Transform3d out = new Transform3d(0.75, 0, 0, new Rotation3d());
         // one turn in 4 sec
         Transform3d roll = new Transform3d(0, 0, 0, new Rotation3d((t / 4) * 2 * Math.PI, 0, 0));
         // fixed pitch
-        Transform3d pitch = new Transform3d(0, 0, 0, new Rotation3d(0, Math.PI / 3, 0));
+        Transform3d pitch = new Transform3d(0, 0, 0, new Rotation3d(0, Math.PI / 4, 0));
+        // orbit slightly
+        Transform3d out2 = new Transform3d(-0.1, 0, 0, new Rotation3d());
         // point the tag normal at the camera
         Transform3d tag = new Transform3d(0, 0, 0, new Rotation3d(0, 0, Math.PI));
 
         Pose3d transform = robot.plus(offset).plus(out).plus(roll)
-                .plus(pitch).plus(roll.inverse()).plus(tag).plus(CalibrationTarget.center().inverse());
+                .plus(pitch).plus(out2).plus(roll.inverse()).plus(tag)
+                .plus(CalibrationTarget.center().inverse());
         CalibrationTarget target = new CalibrationTarget(transform, 1);
         return target.all();
     }

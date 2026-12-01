@@ -68,7 +68,7 @@ public class AprilTagCornerTranslator {
             BlipWithCorners blip = blips[i];
 
             int id = blip.getId();
-            double blipTimeSec = (double) blip.getTimestamp() / 1e6;
+            double blipTimeSec = blip.getTimestampSec();
             Optional<Pose3d> tagInFieldOpt = m_layout.getTagPose(id);
             if (!tagInFieldOpt.isPresent()) {
                 // This can happen when using the calibration target.
@@ -86,7 +86,7 @@ public class AprilTagCornerTranslator {
                 logCalibration(camera, cameraToTag);
             }
 
-            // the camera-to-tag transform yields a tag pose with 
+            // the camera-to-tag transform yields a tag pose with
 
             // Compute the pose implied by the vision input.
             Pose2d robotPose2d = robotPose2d(cameraOffset, tagInField, cameraToTag);

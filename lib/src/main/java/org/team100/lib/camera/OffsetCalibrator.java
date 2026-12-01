@@ -124,6 +124,9 @@ public class OffsetCalibrator {
             for (int i = 0; i < blips.length; ++i) {
                 BlipWithCorners blip = blips[i];
                 int tagId = blip.getId();
+                // ignore the calibration target tags (since there are so many).
+                if (tagId >= 100)
+                    continue;
                 List<BlipWithCorners> camTagList = camQueue.computeIfAbsent(
                         tagId, x -> new ArrayList<>());
                 camTagList.add(blip);

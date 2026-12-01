@@ -61,13 +61,25 @@ public class GtsamCalibrationSolver {
     private final shared_ptr<Diagonal> m_posePriorNoise;
     private final LevenbergMarquardtParams m_params;
 
+    private Cal3DS2 cal(Calibration c) {
+        return new Cal3DS2(c.fx(), c.fy(), c.s(), c.u0(), c.v0(),
+                c.k1(), c.k2(), c.p1(), c.p2());
+    }
+
+    private shared_ptr<Diagonal> calN(double[] n) {
+        return Diagonal.Sigmas(new Vector(n));
+    }
+
     public GtsamCalibrationSolver() {
         m_calKey = Key.K(0);
         // The prior should be a pretty good guess
         m_calPrior = new Cal3DS2(1000, 1000, 0, 500, 500, 0, 0, 0, 0);
         m_calPriorNoise = Diagonal.Sigmas(new Vector( //
                 new double[] { 200, 200, 0.1, 100, 100, 0.2, 0.2, 0.2, 0.2 }));
-        m_pixelNoise = Isotropic.Sigma(2, 1.0);
+
+        // try more pixel noise
+        m_pixelNoise = Isotropic.Sigma(2, 2.0);
+
         // This pose prior needs to be a pretty good guess: in "front" of the tags
         // means negative x, and this rotation puts the z (bore) pointing at them.
         m_posePrior = new Pose3(
@@ -82,7 +94,7 @@ public class GtsamCalibrationSolver {
         m_params.setCeresDefaults();
         // this particular problem wants about 80 iterations, so the default, 50, is not
         // enough.
-        m_params.setMaxIterations(100);
+        m_params.setMaxIterations(200);
         // turn all the tolerances off to see what happens
         m_params.setRelativeErrorTol(0);
         m_params.setErrorTol(0);
@@ -90,14 +102,18 @@ public class GtsamCalibrationSolver {
         // params.setVerbosity(Verbosity.ERROR);
     }
 
-    public Result solve(List<CameraReader.Record<BlipWithCorners>> records) {
+    public Result solve(
+            NoisyCalibration prior,
+            List<CameraReader.Record<BlipWithCorners>> records) {
         if (DEBUG)
             System.out.println("*** solve");
         NonlinearFactorGraph graph = new NonlinearFactorGraph();
-        graph.add(PriorFactor.PriorFactorCal3DS2(m_calKey, m_calPrior, m_calPriorNoise));
+        Cal3DS2 calPrior = cal(prior.cal());
+        shared_ptr<Diagonal> calN = calN(prior.sigma());
+        graph.add(PriorFactor.PriorFactorCal3DS2(m_calKey, calPrior, calN));
 
         Values values = new Values();
-        values.insert(m_calKey, m_calPrior);
+        values.insert(m_calKey, calPrior);
 
         // number of factors (points) used.
         int n = 0;

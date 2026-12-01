@@ -202,13 +202,17 @@ public class SimulatedTagCornerDetector {
             // Failed the tag-pose checks.
             return null;
         }
-        double[] corners = m_corners.corners(camera, cameraToTag);
+        double[] corners = m_corners.corners(camera, cameraPose3d, tag);
         if (corners == null) {
             // At least one corner is outside the camera FOV.
             return null;
         }
         return new BlipWithCorners(
                 timeUs, tag.getID(), ArrayUtil.toFloat(corners), cameraToTag);
+        // stop sending the pose.
+        // TODO: remove the pose field.
+        // return new BlipWithCorners(
+        //         timeUs, tag.getID(), ArrayUtil.toFloat(corners), null);
     }
 
     /**

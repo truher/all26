@@ -22,6 +22,7 @@ import org.wpilib.util.struct.StructBuffer;
 public final class CameraReader<T> implements AutoCloseable {
     private static final boolean DEBUG = false;
 
+    /** Each record represents a camera frame */
     public record Record<T>(Camera camera, T[] values) {
     }
 
@@ -46,7 +47,7 @@ public final class CameraReader<T> implements AutoCloseable {
      * @param buf   deserializer, e.g. StructBuffer.create(Blip.struct).
      */
     public CameraReader(String root, String value, StructBuffer<T> buf) {
-        this(root,value,buf,DEFAULT_QUEUE_DEPTH);
+        this(root, value, buf, DEFAULT_QUEUE_DEPTH);
     }
 
     public CameraReader(String root, String value, StructBuffer<T> buf, int queueDepth) {
@@ -75,6 +76,7 @@ public final class CameraReader<T> implements AutoCloseable {
      */
     public List<Record<T>> getRecords() {
         List<Record<T>> records = new ArrayList<>();
+        // each event is a frame.
         for (NetworkTableEvent e : m_poller.readQueue()) {
             ValueEventData valueEventData = e.valueData;
             NetworkTableValue ntValue = valueEventData.value;

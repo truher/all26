@@ -18,6 +18,8 @@ import org.team100.lib.localization.map.FieldTag100;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.linalg.Vector;
+import org.wpilib.math.numbers.N3;
 import org.wpilib.vision.camera.OpenCvLoader;
 
 /**
@@ -42,22 +44,29 @@ public class CornersFromPose {
     /**
      * Project the corners of the tag into the camera.
      * 
-     * @param camera      to obtain intrinsic and distortion
-     * @param tagInCamera transform from z-bore (x-right) in world to x-normal in
-     *                    world.
+     * @param camera to obtain intrinsic and distortion
      * @return four (u,v) camera pixel pairs, starting in lower left, then
      *         counter-clockwise. Returns null if any corner is out of frame.
      */
-    public double[] corners(Camera camera, Transform3d tagInCamera) {
-        FieldTag100 tag = new FieldTag100(0, Pose3d.ZERO.transformBy(tagInCamera));
+    public double[] corners(Camera camera, Pose3d cameraPose, FieldTag100 tag) {
         Translation3d[] landmarks = tag.corners();
         MatOfPoint3f objectPts = new MatOfPoint3f(
                 OpenCVUtil.point(landmarks[0]),
                 OpenCVUtil.point(landmarks[1]),
                 OpenCVUtil.point(landmarks[2]),
                 OpenCVUtil.point(landmarks[3]));
+        // these are camera to world, i.e. inverse of camera pose.
+        Transform3d cameraToWorld = new Transform3d(cameraPose, new Pose3d());
+        Vector<N3> ctwR = cameraToWorld.getRotation().toVector();
+        Translation3d ctwT = cameraToWorld.getTranslation();
         Mat rvec = Mat.zeros(3, 1, CvType.CV_64F);
+        rvec.put(0, 0, ctwR.get(0));
+        rvec.put(1, 0, ctwR.get(1));
+        rvec.put(2, 0, ctwR.get(2));
         Mat tvec = Mat.zeros(3, 1, CvType.CV_64F);
+        tvec.put(0, 0, ctwT.getX());
+        tvec.put(1, 0, ctwT.getY());
+        tvec.put(2, 0, ctwT.getZ());
         Intrinsic intrinsic = Intrinsic.get(camera);
         Mat kMat = intrinsic.mat();
         MatOfDouble dMat = Distortion.get(camera).matOfDouble();

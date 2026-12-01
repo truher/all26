@@ -34,25 +34,41 @@ import gtsam.shared_ptr;
 import gtsam.noiseModel.Isotropic;
 
 /**
+ * Using GTSAM GenericProjectionFactor3, with fixed tag at the origin (facing
+ * with +x normal pointing at global -x), and fixed camera calibration, solve
+ * for the pose of the camera relative to the tag, and then invert to obtain the
+ * pose of the tag relative to the camera, and publish it.
+ * 
  * ALERT! ALERT! This uses the actual camera orientation, with z down the
  * barrel, instead of the x-down-the-barrel thing we've done the past few years.
  */
 public class GtsamOffsetSolver {
     private static final boolean DEBUG = false;
+    private final Key m_poseKey;
+    private final Pose3 m_posePrior;
     private final shared_ptr<Isotropic> m_pixelNoise;
     private final shared_ptr<Isotropic> m_posePriorNoise;
     private final Translation3d[] m_landmarks;
+    private final LevenbergMarquardtParams m_params;
 
     /**
      * @param size tag size in meters.
      */
     public GtsamOffsetSolver(double size) {
+        m_poseKey = Key.X(0);
+        m_posePrior = new Pose3();
         m_pixelNoise = Isotropic.Sigma(2, 0.5);
         m_posePriorNoise = Isotropic.Sigma(6, 100.0);
-        // FRC-sized tag at the origin with +x normal pointing along world -x.
+        // tag at the origin with +x normal pointing along world -x.
         FieldTag100 tag = new FieldTag100(1, size,
                 new Pose3d(new Translation3d(), new Rotation3d(0, 0, Math.PI)));
         m_landmarks = tag.corners();
+        m_params = new LevenbergMarquardtParams();
+        m_params.setCeresDefaults();
+        if (DEBUG) {
+            m_params.setVerbosity(Verbosity.TERMINATION);
+            m_params.setVerbosityLM(VerbosityLM.SUMMARY);
+        }
     }
 
     /**
@@ -64,14 +80,11 @@ public class GtsamOffsetSolver {
      * @param blips list of sightings of the same tag by the same camera.
      */
     public NoisyTransform3d solve(Camera camera, List<BlipWithCorners> blips) {
-        Key pose = Key.X(0);
-        Pose3 pose_prior = new Pose3();
-
         Values values = new Values();
-        values.insert(pose, pose_prior);
+        values.insert(m_poseKey, m_posePrior);
 
         NonlinearFactorGraph graph = new NonlinearFactorGraph();
-        graph.add(PriorFactor.PriorFactorPose3(pose, pose_prior, m_posePriorNoise));
+        graph.add(PriorFactor.PriorFactorPose3(m_poseKey, m_posePrior, m_posePriorNoise));
 
         Intrinsic intrinsic = Intrinsic.get(camera);
         Distortion distortion = Distortion.get(camera);
@@ -89,20 +102,27 @@ public class GtsamOffsetSolver {
                 1e-5);
 
         for (BlipWithCorners blip : blips) {
-            addFrame(pose, K, graph, blip.getCorners());
+            addFrame(m_poseKey, K, graph, blip.getCorners());
         }
 
-        LevenbergMarquardtParams params = new LevenbergMarquardtParams();
-        params.setCeresDefaults();
-        if (DEBUG) {
-            params.setVerbosity(Verbosity.TERMINATION);
-            params.setVerbosityLM(VerbosityLM.SUMMARY);
-        }
         LevenbergMarquardtOptimizer optimizer = new LevenbergMarquardtOptimizer(
-                graph, values, params);
+                graph, values, m_params);
         Values result = optimizer.optimize();
 
-        Pose3 resultPose = result.atPose3(pose);
+        Pose3 resultPose = result.atPose3(m_poseKey);
+        Marginals marginals = Marginals.QR(graph, result);
+        // Standard deviation of the camera pose. Note GTSAM vector order is
+        // (rx ry rz tx ty rz).
+        Vector sigmaV = marginals.marginalCovariance(m_poseKey).diagonal_cwiseSqrt();
+
+        return getNoisyTransform(resultPose, sigmaV);
+    }
+
+    /**
+     * @param resultPose GTSAM result, pose of camera relative to fixed tag
+     * @param sigmaV     GTSAM result, stddev of camera pose.
+     */
+    private NoisyTransform3d getNoisyTransform(Pose3 resultPose, Vector sigmaV) {
         if (DEBUG) {
             Point3 t = resultPose.translation();
             System.out.printf("GTSAM T(%6.3f %6.3f %6.3f)\n",
@@ -130,13 +150,10 @@ public class GtsamOffsetSolver {
             System.out.printf("transform %s\n", StrUtil.toStr(transform));
         }
 
-        // Standard deviation of the camera pose.
-        Marginals marginals = Marginals.QR(graph, result);
-        Vector sigmaV = marginals.marginalCovariance(pose).diagonal_cwiseSqrt();
-        double[] sigma = new double[sigmaV.rows()];
-        for (int i = 0; i < sigmaV.rows(); ++i) {
-            sigma[i] = sigmaV.at(i);
-        }
+        // Note reversal of R and T parts. We want (tx ty tz rx ry rz).
+        double[] sigma = new double[] {
+                sigmaV.at(3), sigmaV.at(4), sigmaV.at(5),
+                sigmaV.at(0), sigmaV.at(1), sigmaV.at(2) };
 
         // TODO: compute and log reprojection error (see OffsetTest.java)
         return new NoisyTransform3d(transform, sigma);

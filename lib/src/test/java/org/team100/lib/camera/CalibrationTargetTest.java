@@ -1,5 +1,7 @@
 package org.team100.lib.camera;
 
+import java.util.Arrays;
+
 import org.junit.jupiter.api.Test;
 import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.testing.TestUtil;
@@ -8,7 +10,7 @@ import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Translation3d;
 
 public class CalibrationTargetTest {
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = false;
     private static final Pose3d ORIGIN = new Pose3d(0, 0, 0, new Rotation3d(0, 0, Math.PI));
 
     /**
@@ -36,7 +38,7 @@ public class CalibrationTargetTest {
         CalibrationTarget target = new CalibrationTarget(ORIGIN, 1);
         for (FieldTag100 tag : target.all()) {
             if (DEBUG)
-                System.out.println(tag);
+                System.out.println(Arrays.toString(tag.corners()));
         }
     }
 

@@ -24,6 +24,7 @@ import org.wpilib.util.struct.StructBuffer;
  * Registers itself with LogPoller, no need to retain another reference.
  */
 public class CameraVisualizer {
+    private static final boolean DEBUG = false;
     private final PrimitiveLogger m_ntLogger;
     private final Map<Camera, List<Pose2d>> m_poses;
     private final Map<Camera, StructArrayLogger<Pose2d>> m_loggers;
@@ -91,6 +92,8 @@ public class CameraVisualizer {
                 poses.add(pose(cam, blip.getX2(), blip.getY2()));
                 poses.add(pose(cam, blip.getX3(), blip.getY3()));
             }
+            if (DEBUG)
+                System.out.printf("blips %d\n", record.values().length);
         }
     }
 
@@ -127,9 +130,14 @@ public class CameraVisualizer {
      */
     private Pose2d pose(Camera camera, double u, double v) {
         Intrinsic K = Intrinsic.get(camera);
-        double x = u / K.fx();
-        double y = (2 * K.cy() - v) / K.fy();
+        // double x = u / K.fx();
+        // double y = (2 * K.cy() - v) / K.fy();
+        // return new Pose2d(x, y, Rotation2d.ZERO);
+        // just use pixels.
+        double x = u;
+        double y = 2 * K.cy() - v;
         return new Pose2d(x, y, Rotation2d.ZERO);
+
     }
 
 }

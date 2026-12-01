@@ -48,10 +48,13 @@ public class CornersFromPoseTest {
         Camera camera = Camera.SIM0;
         // zero noise for test.
         CornersFromPose c = new CornersFromPose(() -> 0.0);
+        // for now fake the camera pose
+        Transform3d tagPose = new Transform3d(0, 0, 1,
+                new Rotation3d(0, 0, -1).rotateBy(Offset.TAG));
         double[] pts = c.corners(
                 camera,
-                new Transform3d(0, 0, 1,
-                        new Rotation3d(0, 0, -1).rotateBy(Offset.TAG)));
+                new Pose3d().plus(Offset.get(camera).offset()),
+                new FieldTag100(0, new Pose3d().plus(Offset.get(camera).offset()).plus(tagPose)));
         if (DEBUG)
             System.out.println(Arrays.toString(pts));
         assertArrayEquals(new double[] {
@@ -67,8 +70,10 @@ public class CornersFromPoseTest {
         Camera camera = Camera.SIM0;
         // zero noise for test.
         CornersFromPose c = new CornersFromPose(() -> 0.0);
-        Transform3d tagInCamera = new Transform3d(0.6, 0, 1, new Rotation3d(0, 0, 0));
-        double[] pts = c.corners(camera, tagInCamera);
+        double[] pts = c.corners(
+                camera,
+                new Pose3d(),
+                new FieldTag100(0, new Pose3d(0.6, 0, 1, new Rotation3d(0, 0, 0))));
         // tag is not fully in view
         assertNull(pts);
     }

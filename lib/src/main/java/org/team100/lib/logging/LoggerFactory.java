@@ -7,6 +7,7 @@ import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
+import org.team100.lib.camera.NoisyCalibration;
 import org.team100.lib.dynamics.prr.PRREffort;
 import org.team100.lib.geometry.prr.PRRAcceleration;
 import org.team100.lib.geometry.prr.PRRConfig;
@@ -34,6 +35,7 @@ import org.team100.lib.subsystems.swerve.module.state.SwerveModulePosition100;
 import org.team100.lib.subsystems.swerve.module.state.SwerveModulePositions;
 import org.team100.lib.trajectory.se2.TrajectorySE2Entry;
 import org.team100.lib.uncertainty.IsotropicNoiseSE2;
+import org.team100.lib.uncertainty.NoisyTransform3d;
 import org.team100.lib.uncertainty.VariableR1;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -111,7 +113,7 @@ public class LoggerFactory {
         return a + "/" + b;
     }
 
-    ///////////////////////////
+    ////////////////////
 
     private boolean allow(Level level) {
         Level allowed = m_level.get();
@@ -122,7 +124,7 @@ public class LoggerFactory {
         return allowed.admit(level);
     }
 
-    //////////////////////////
+    ///////////////////
     //
     // logger inner classes
     //
@@ -394,6 +396,89 @@ public class LoggerFactory {
 
     public Transform3dLogger transform3dLogger(Level level, String leaf) {
         return new Transform3dLogger(level, leaf);
+    }
+
+    /** Logs each field with its own sigma. */
+    public class NoisyTransform3dLogger {
+        private final Level m_level;
+        private final VariableR1Logger m_x;
+        private final VariableR1Logger m_y;
+        private final VariableR1Logger m_z;
+        private final VariableR1Logger m_rx;
+        private final VariableR1Logger m_ry;
+        private final VariableR1Logger m_rz;
+
+        NoisyTransform3dLogger(Level level, String leaf) {
+            m_level = level;
+            m_x = variableR1Logger(level, join(leaf, "x"));
+            m_y = variableR1Logger(level, join(leaf, "y"));
+            m_z = variableR1Logger(level, join(leaf, "z"));
+            m_rx = variableR1Logger(level, join(leaf, "rx"));
+            m_ry = variableR1Logger(level, join(leaf, "ry"));
+            m_rz = variableR1Logger(level, join(leaf, "rz"));
+        }
+
+        public void log(Supplier<NoisyTransform3d> vals) {
+            if (!allow(m_level))
+                return;
+            NoisyTransform3d val = vals.get();
+            m_x.log(val::x);
+            m_y.log(val::y);
+            m_z.log(val::z);
+            m_rx.log(val::rx);
+            m_ry.log(val::ry);
+            m_rz.log(val::rz);
+        }
+    }
+
+    public NoisyTransform3dLogger noisyTransform3dLogger(Level level, String leaf) {
+        return new NoisyTransform3dLogger(level, leaf);
+    }
+
+    /** Logs each field with its own sigma. */
+    public class NoisyCalibrationLogger {
+        private final Level m_level;
+        private final VariableR1Logger m_fx;
+        private final VariableR1Logger m_fy;
+        private final VariableR1Logger m_s;
+        private final VariableR1Logger m_u0;
+        private final VariableR1Logger m_v0;
+        private final VariableR1Logger m_k1;
+        private final VariableR1Logger m_k2;
+        private final VariableR1Logger m_p1;
+        private final VariableR1Logger m_p2;
+
+        NoisyCalibrationLogger(Level level, String leaf) {
+            m_level = level;
+            m_fx = variableR1Logger(level, join(leaf, "fx"));
+            m_fy = variableR1Logger(level, join(leaf, "fy"));
+            m_s = variableR1Logger(level, join(leaf, "s"));
+            m_u0 = variableR1Logger(level, join(leaf, "u0"));
+            m_v0 = variableR1Logger(level, join(leaf, "v0"));
+            m_k1 = variableR1Logger(level, join(leaf, "k1"));
+            m_k2 = variableR1Logger(level, join(leaf, "k2"));
+            m_p1 = variableR1Logger(level, join(leaf, "p1"));
+            m_p2 = variableR1Logger(level, join(leaf, "p2"));
+        }
+
+        public void log(Supplier<NoisyCalibration> vals) {
+            if (!allow(m_level))
+                return;
+            NoisyCalibration val = vals.get();
+            m_fx.log(val::fx);
+            m_fy.log(val::fy);
+            m_s.log(val::s);
+            m_u0.log(val::u0);
+            m_v0.log(val::v0);
+            m_k1.log(val::k1);
+            m_k2.log(val::k2);
+            m_p1.log(val::p1);
+            m_p2.log(val::p2);
+        }
+    }
+
+    public NoisyCalibrationLogger noisyCalibrationLogger(Level level, String leaf) {
+        return new NoisyCalibrationLogger(level, leaf);
     }
 
     public class Translation3dLogger {

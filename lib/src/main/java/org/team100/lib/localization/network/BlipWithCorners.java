@@ -4,6 +4,8 @@ import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 
 /**
+ * A "blip" is a single tag sighting.
+ * 
  * Mirrors raspberry_pi BlipWithCorners.
  * 
  * Includes corner pixels (x,y).
@@ -171,7 +173,11 @@ public class BlipWithCorners {
     public String toString() {
         return "BlipWithCorners [timestamp = " + timestamp //
                 + ", id=" + id //
-                + ", pose=" + pose + "]";
+                + ", corners=(" + x0 + ", " + y0 //
+                + "), (" + x1 + ", " + y1 //
+                + "), (" + x2 + ", " + y2 //
+                + "), (" + x3 + ", " + y3 //
+                + "), pose=" + pose + "]";
     }
 
     public static final BlipWithCornersStruct struct = new BlipWithCornersStruct();

@@ -7,18 +7,8 @@ import java.util.function.DoubleFunction;
 
 import org.junit.jupiter.api.Test;
 
-import org.wpilib.math.util.MathUtil;
-
 public class RelationTest {
     private static final double DELTA = 1e-12;
-
-    public  record Tuple(double x, double y) {
-        public static Tuple interpolate(Tuple a, Tuple b, double t) {
-            return new Tuple(
-                    MathUtil.lerp(a.x, b.x, t),
-                    MathUtil.lerp(a.y, b.y, t));
-        }
-    }
 
     @Test
     void testMap() {

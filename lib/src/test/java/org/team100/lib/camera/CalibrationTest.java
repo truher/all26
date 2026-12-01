@@ -11,6 +11,7 @@ import org.team100.lib.localization.gtsam.Geometry;
 import org.team100.lib.testing.TestUtil;
 import org.team100.lib.util.CDF;
 import org.team100.lib.util.ImgUtil;
+import org.team100.lib.util.StrUtil;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Translation3d;
@@ -88,7 +89,7 @@ public class CalibrationTest {
 
             Key calib_key = Key.K(0);
             Cal3DS2 cal_prior = new Cal3DS2(200, 200, 0, 100, 100, 0, 0);
-            shared_ptr<Isotropic> cal_noise = Isotropic.Sigma(9, 100);
+            shared_ptr<Isotropic> cal_prior_noise = Isotropic.Sigma(9, 100);
 
             // pixel noise
             shared_ptr<Isotropic> sfm_noise = Isotropic.Sigma(2, 1.0);
@@ -99,7 +100,7 @@ public class CalibrationTest {
 
             NonlinearFactorGraph graph = new NonlinearFactorGraph();
             graph.add(PriorFactor.PriorFactorPose3(pose_key, pose_prior, prior_noise));
-            graph.add(PriorFactor.PriorFactorCal3DS2(calib_key, cal_prior, cal_noise));
+            graph.add(PriorFactor.PriorFactorCal3DS2(calib_key, cal_prior, cal_prior_noise));
 
             for (AprilTagDetection r : detector.detect(image)) {
                 if (DEBUG)
@@ -159,9 +160,13 @@ public class CalibrationTest {
             Key pose0 = Key.X(0);
             Key pose1 = Key.X(1);
             Key pose2 = Key.X(2);
-            Rot3 priorRot = new Rot3();
-            Point3 priorTranslation = new Point3(0, 0, -1);
-            Pose3 pose_prior = new Pose3(priorRot, priorTranslation);
+            // this prior seems important. :-(
+            Pose3 pose_prior = new Pose3(
+                    new Rot3(
+                            0, 0, 1, //
+                            -1, 0, 0, //
+                            0, -1, 0), //
+                    new Point3(-1, 0, 0));
             shared_ptr<Isotropic> prior_noise = Isotropic.Sigma(6, 10.0);
 
             double f = 1500;
@@ -239,9 +244,9 @@ public class CalibrationTest {
                 System.out.printf("k [%f %f %f %f]\n",
                         k.at(0), k.at(1), k.at(2), k.at(3));
                 System.out.println("\nPOSES:");
-                System.out.printf("pose0 %s\n", rp0);
-                System.out.printf("pose1 %s\n", rp1);
-                System.out.printf("pose2 %s\n", rp2);
+                System.out.printf("pose0 %s\n", StrUtil.poseStr(rp0));
+                System.out.printf("pose1 %s\n", StrUtil.poseStr(rp1));
+                System.out.printf("pose2 %s\n", StrUtil.poseStr(rp2));
                 System.out.println("\nSIGMAS:");
                 Marginals marginals = Marginals.QR(graph, result);
                 marginals.marginalCovariance(pose0).diagonal_cwiseSqrt().print("pose0 sigma");
@@ -260,8 +265,8 @@ public class CalibrationTest {
                 System.out.printf("translation (%8.3f, %8.3f, %8.3f)\n", t0.x(), t0.y(), t0.z());
             PinholeCamera<Cal3DS2> camera0 = PinholeCamera.PinholeCameraCal3DS2(result_pose0, result_cal);
             for (AprilTagDetection r : detector.detect(image)) {
-                int id = r.getId();
-                Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, id);
+                int tagId = r.getId();
+                Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, tagId);
                 double[] corners = r.getCorners();
                 for (int i = 0; i < 4; ++i) {
                     Translation3d li = landmarks[i];
@@ -341,22 +346,61 @@ public class CalibrationTest {
         }
     }
 
-    private void addFactors(AprilTagDetector detector, Mat image, Key pose, Key calib_key,
-            shared_ptr<Isotropic> sfm_noise, NonlinearFactorGraph graph) {
-        for (AprilTagDetection r : detector.detect(image)) {
-            if (r.getHamming() > 0)
+    /**
+     * @param detector  to find the tags
+     * @param image     to look in
+     * @param pose      the pose for this image
+     * @param calib_key the one and only calibration
+     * @param sfm_noise pixel noise
+     * @param graph     to add the factors to
+     */
+    private void addFactors(
+            AprilTagDetector detector,
+            Mat image,
+            Key pose,
+            Key calib_key,
+            shared_ptr<Isotropic> sfm_noise,
+            NonlinearFactorGraph graph) {
+        for (AprilTagDetection detection : detector.detect(image)) {
+            if (detection.getHamming() > 0)
                 continue;
-            int id = r.getId();
-            Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, id);
-            // System.out.println(Arrays.toString(landmarks));
-            double[] corners = r.getCorners();
-            addFactor(id, pose, calib_key, sfm_noise, graph, landmarks, corners, 0);
-            addFactor(id, pose, calib_key, sfm_noise, graph, landmarks, corners, 1);
-            addFactor(id, pose, calib_key, sfm_noise, graph, landmarks, corners, 2);
-            addFactor(id, pose, calib_key, sfm_noise, graph, landmarks, corners, 3);
+            int id = detection.getId();
+            double[] corners = detection.getCorners();
+
+            addFactors(pose, calib_key, sfm_noise, graph, id, corners);
         }
     }
 
+    /**
+     * @param pose      for this frame
+     * @param calib_key the one and only calibration
+     * @param sfm_noise pixel noise
+     * @param graph     to add to
+     * @param id        of the tag
+     * @param corners   pixels
+     */
+    private void addFactors(
+            Key pose,
+            Key calib_key,
+            shared_ptr<Isotropic> sfm_noise,
+            NonlinearFactorGraph graph,
+            int id,
+            double[] corners) {
+        Translation3d[] landmarks = CalibrationTarget.landmarks(ORIGIN, id);
+        for (int i = 0; i < 4; ++i) {
+            addFactor(id, pose, calib_key, sfm_noise, graph, landmarks, corners, i);
+        }
+    }
+
+    /**
+     * @param id        tag id
+     * @param pose_key  the pose for this record
+     * @param calib_key the one and only calibration
+     * @param sfm_noise pixel noise
+     * @param graph     to add the factors to
+     * @param landmarks list of corners
+     * @param i         which corner
+     */
     private void addFactor(
             int id,
             Key pose_key,

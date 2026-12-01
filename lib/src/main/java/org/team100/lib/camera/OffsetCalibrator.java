@@ -10,8 +10,7 @@ import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.network.BlipWithCorners;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
-import org.team100.lib.logging.LoggerFactory.DoubleArrayLogger;
-import org.team100.lib.logging.LoggerFactory.Transform3dLogger;
+import org.team100.lib.logging.LoggerFactory.NoisyTransform3dLogger;
 import org.team100.lib.network.CameraReader;
 import org.team100.lib.uncertainty.NoisyTransform3d;
 import org.team100.lib.util.NamedChooser;
@@ -34,33 +33,40 @@ import org.wpilib.util.struct.StructBuffer;
  */
 public class OffsetCalibrator {
 
+    /**
+     * Minimum number of blips required to run the solver.
+     * 
+     * The setup should be motionless during the calibration, so every blip should
+     * be approximately the same. Running multiples makes the model more confident,
+     * and averages out whatever little errors might exist (though it cannot average
+     * out calibration error!).
+     */
+    private static final int BLIPS_PER_SOLVE = 30;
     private final LoggerFactory m_log;
-
     /**
      * Accumulated input for the batch solver.
+     * 
+     * The solver looks at one camera camera pose, and one tag pose, at a time, with
+     * multiple sightings ("blips") of the combination, so this queue accumulates a
+     * list of blips for each (camera, tag) combination.
      */
     private final Map<Camera, Map<Integer, List<BlipWithCorners>>> m_queue;
-
     /**
-     * Accumulated loggers we use.
+     * For each camera, for each tag, log the noisy transform.
      */
-    private final Map<Camera, Map<Integer, Transform3dLogger>> m_meanLoggers;
-    private final Map<Camera, Map<Integer, DoubleArrayLogger>> m_sigmaLoggers;
-
+    private final Map<Camera, Map<Integer, NoisyTransform3dLogger>> m_loggers;
     private final GtsamOffsetSolver m_solver;
-
     private final NamedChooser<Boolean> m_enable;
     /**
-     * Reader is not final because we make a new one every time the command runs, in
-     * order to keep the listener from spinning unnecessarily.
+     * Non-null when the calibrator is active, to avoid subscribing to many NT
+     * updates unnecessarily.
      */
     private CameraReader<BlipWithCorners> m_reader;
 
     public OffsetCalibrator(LoggerFactory parent) {
         m_log = parent.type(this);
         m_queue = new EnumMap<>(Camera.class);
-        m_meanLoggers = new EnumMap<>(Camera.class);
-        m_sigmaLoggers = new EnumMap<>(Camera.class);
+        m_loggers = new EnumMap<>(Camera.class);
         m_solver = new GtsamOffsetSolver(FieldTag100.FIELD_TAG_SIZE_M);
         // this is the same as the experiment setup; we need the "onchange".
         String name = "Solve Camera->Tag";
@@ -103,14 +109,18 @@ public class OffsetCalibrator {
 
     /**
      * Read input and add it to the appropriate queue.
+     * 
+     * The queue is per-camera, per-tag, because there is a separate solution for
+     * each.
      */
     private void read() {
         List<CameraReader.Record<BlipWithCorners>> records = m_reader.getRecords();
         for (CameraReader.Record<BlipWithCorners> record : records) {
             Camera camera = record.camera();
+            BlipWithCorners[] blips = record.values();
+
             Map<Integer, List<BlipWithCorners>> camQueue = m_queue.computeIfAbsent(
                     camera, (c) -> new HashMap<>());
-            BlipWithCorners[] blips = record.values();
             for (int i = 0; i < blips.length; ++i) {
                 BlipWithCorners blip = blips[i];
                 int tagId = blip.getId();
@@ -130,23 +140,23 @@ public class OffsetCalibrator {
             for (Map.Entry<Integer, List<BlipWithCorners>> perTag : perCam.getValue().entrySet()) {
                 int tagId = perTag.getKey();
                 List<BlipWithCorners> blips = perTag.getValue();
-                if (blips.size() < 30)
+                if (blips.size() < BLIPS_PER_SOLVE)
                     continue;
                 // There are enough blips to run the solver.
                 NoisyTransform3d result = m_solver.solve(camera, blips);
-                blips.clear();
-                // Log the results
-                LoggerFactory f = m_log.name(camera.name()).name(Integer.toString(tagId));
-                Map<Integer, Transform3dLogger> camT = m_meanLoggers.computeIfAbsent(
+                perTag.getValue().clear();
+
+                // Log the results.
+                // Making a new loggerfactory here is not what we usually do, but it's not
+                // bad, these are just names.
+                LoggerFactory loggerFactory = m_log
+                        .name(camera.name()).name(Integer.toString(tagId));
+                Map<Integer, NoisyTransform3dLogger> camT = m_loggers.computeIfAbsent(
                         camera, (c) -> new HashMap<>());
-                Transform3dLogger tl = camT.computeIfAbsent(
-                        tagId, x -> f.transform3dLogger(Level.COMP, "transform"));
-                tl.log(() -> result.transform());
-                Map<Integer, DoubleArrayLogger> camS = m_sigmaLoggers.computeIfAbsent(
-                        camera, (c) -> new HashMap<>());
-                DoubleArrayLogger sl = camS.computeIfAbsent(
-                        tagId, x -> f.doubleArrayLogger(Level.COMP, "sigma"));
-                sl.log(() -> result.sigma());
+                NoisyTransform3dLogger log = camT.computeIfAbsent(
+                        tagId, x -> loggerFactory.noisyTransform3dLogger(
+                                Level.COMP, "transform"));
+                log.log(() -> result);
             }
         }
     }

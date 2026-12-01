@@ -1,5 +1,7 @@
 package org.team100.lib.camera;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.util.Arrays;
 import java.util.List;
 
@@ -23,7 +25,12 @@ public class GtsamOffsetSolverTest {
         Camera camera = Camera.SIM0;
         List<BlipWithCorners> blips = List.of(
                 new BlipWithCorners(0, 0, 500, 600, 600, 600, 600, 500, 500, 500, null));
-        NoisyTransform3d estimate = solver.solve(camera, blips);
+        GtsamOffsetSolver.Result rr = solver.solve(camera, blips);
+        assertEquals(4, rr.n());
+        assertEquals(5e-6, rr.rmse(), 1e-6);
+        assertEquals(5e-6, rr.mae(), 1e-6);
+        assertEquals(5e-6, rr.p95(), 1e-6);
+        NoisyTransform3d estimate = rr.result();
         Transform3d t = estimate.transform();
         Translation3d tt = t.getTranslation();
         Rotation3d r = t.getRotation();

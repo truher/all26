@@ -54,7 +54,9 @@ public class GtsamCalibrationSolver {
     private static final Pose3d ORIGIN = new Pose3d(0, 0, 0, new Rotation3d(0, 0, Math.PI));
 
     private final Key m_calKey;
+    @SuppressWarnings("unused")
     private final Cal3DS2 m_calPrior;
+    @SuppressWarnings("unused")
     private final shared_ptr<Diagonal> m_calPriorNoise;
     private final shared_ptr<Isotropic> m_pixelNoise;
     private final Pose3 m_posePrior;
@@ -141,11 +143,15 @@ public class GtsamCalibrationSolver {
         LevenbergMarquardtOptimizer optimizer = new LevenbergMarquardtOptimizer(
                 graph, values, m_params);
 
-        if (DEBUG)
+        if (DEBUG) {
+            System.out.printf("N: %d\n", n);
             System.out.println("*** optimize...");
+        }
         Values result = optimizer.optimize();
-        if (DEBUG)
+        if (DEBUG) {
             System.out.println("*** ... done!");
+            result.print("result");
+        }
 
         Cal3DS2 resultCal = result.atCal3DS2(m_calKey);
         Marginals marginals = Marginals.QR(graph, result);
@@ -169,20 +175,25 @@ public class GtsamCalibrationSolver {
                 for (int cornerIndex = 0; cornerIndex < 4; ++cornerIndex) {
                     Translation3d li = landmarks[cornerIndex];
                     Point3 landmark = new Point3(li.getX(), li.getY(), li.getZ());
-                    Point2 estimate = camera.project(landmark);
-                    Point2 measured = new Point2(corners[2 * cornerIndex], corners[2 * cornerIndex + 1]);
-                    double error = measured.minus(estimate).norm();
-                    cdf.add(error);
-                    stats.update(error);
-                    rmsStats.update(error * error);
+                    try {
+                        Point2 estimate = camera.project(landmark);
+                        Point2 measured = new Point2(corners[2 * cornerIndex], corners[2 * cornerIndex + 1]);
+                        double error = measured.minus(estimate).norm();
+                        cdf.add(error);
+                        stats.update(error);
+                        rmsStats.update(error * error);
+                    } catch (RuntimeException e) {
+                        if (DEBUG)
+                            System.out.println("caught exception " + e);
+                    }
                 }
             }
         }
 
         // summary stats
-        double rmse = Math.sqrt(rmsStats.mean());
-        double mae = stats.mean();
-        double p95 = cdf.inv().applyAsDouble(0.95);
+        double rmse = n > 0 ? Math.sqrt(rmsStats.mean()) : 0;
+        double mae = n > 0 ? stats.mean() : 0;
+        double p95 = n > 0 ? cdf.inv().applyAsDouble(0.95) : 0;
 
         return new Result(getNoisyCalibration(resultCal, sigmaV), n, rmse, mae, p95);
     }

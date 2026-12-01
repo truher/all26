@@ -1,5 +1,6 @@
 package org.team100.lib.localization.gtsam;
 
+import org.team100.lib.camera.Camera;
 import org.team100.lib.camera.Distortion;
 import org.team100.lib.camera.Intrinsic;
 import org.team100.lib.util.Math100;
@@ -86,6 +87,12 @@ public class Geometry {
     public static Cal3DS2 toCal3DS2(Intrinsic i, Distortion d) {
         return new Cal3DS2(
                 i.fx(), i.fy(), 0, i.cx(), i.cy(), d.k1(), d.k2(), d.p1(), d.p2());
+    }
+
+    public static Cal3DS2 toCal3DS2(Camera cam) {
+        Intrinsic i = Intrinsic.get(cam);
+        Distortion d = Distortion.get(cam);
+        return toCal3DS2(i, d);
     }
 
     public static Pose2 interpolate(Pose2 a, Pose2 b, double s) {

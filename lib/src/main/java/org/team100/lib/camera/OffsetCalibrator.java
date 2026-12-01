@@ -10,9 +10,10 @@ import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.network.BlipWithCorners;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
+import org.team100.lib.logging.LoggerFactory.DoubleLogger;
+import org.team100.lib.logging.LoggerFactory.IntLogger;
 import org.team100.lib.logging.LoggerFactory.NoisyTransform3dLogger;
 import org.team100.lib.network.CameraReader;
-import org.team100.lib.uncertainty.NoisyTransform3d;
 import org.team100.lib.util.NamedChooser;
 import org.wpilib.util.struct.StructBuffer;
 
@@ -55,6 +56,12 @@ public class OffsetCalibrator {
      * For each camera, for each tag, log the noisy transform.
      */
     private final Map<Camera, Map<Integer, NoisyTransform3dLogger>> m_loggers;
+
+    private final Map<Camera, Map<Integer, IntLogger>> m_log_n;
+    private final Map<Camera, Map<Integer, DoubleLogger>> m_log_rmse;
+    private final Map<Camera, Map<Integer, DoubleLogger>> m_log_mae;
+    private final Map<Camera, Map<Integer, DoubleLogger>> m_log_p95;
+
     private final GtsamOffsetSolver m_solver;
     private final NamedChooser<Boolean> m_enable;
     /**
@@ -67,6 +74,10 @@ public class OffsetCalibrator {
         m_log = parent.type(this);
         m_queue = new EnumMap<>(Camera.class);
         m_loggers = new EnumMap<>(Camera.class);
+        m_log_n = new EnumMap<>(Camera.class);
+        m_log_rmse = new EnumMap<>(Camera.class);
+        m_log_mae = new EnumMap<>(Camera.class);
+        m_log_p95 = new EnumMap<>(Camera.class);
         m_solver = new GtsamOffsetSolver(FieldTag100.FIELD_TAG_SIZE_M);
         // this is the same as the experiment setup; we need the "onchange".
         String name = "Solve Camera->Tag";
@@ -146,7 +157,7 @@ public class OffsetCalibrator {
                 if (blips.size() < BLIPS_PER_SOLVE)
                     continue;
                 // There are enough blips to run the solver.
-                NoisyTransform3d result = m_solver.solve(camera, blips);
+                GtsamOffsetSolver.Result result = m_solver.solve(camera, blips);
                 perTag.getValue().clear();
 
                 // Log the results.
@@ -155,11 +166,33 @@ public class OffsetCalibrator {
                 LoggerFactory loggerFactory = m_log
                         .name(camera.name()).name(Integer.toString(tagId));
                 Map<Integer, NoisyTransform3dLogger> camT = m_loggers.computeIfAbsent(
-                        camera, (c) -> new HashMap<>());
+                        camera, c -> new HashMap<>());
                 NoisyTransform3dLogger log = camT.computeIfAbsent(
                         tagId, x -> loggerFactory.noisyTransform3dLogger(
                                 Level.COMP, "transform"));
-                log.log(() -> result);
+                Map<Integer, IntLogger> camN = m_log_n.computeIfAbsent(
+                        camera, c -> new HashMap<>());
+                Map<Integer, DoubleLogger> camRMSE = m_log_rmse.computeIfAbsent(
+                        camera, c -> new HashMap<>());
+                Map<Integer, DoubleLogger> camMAE = m_log_mae.computeIfAbsent(
+                        camera, c -> new HashMap<>());
+                Map<Integer, DoubleLogger> camP95 = m_log_p95.computeIfAbsent(
+                        camera, c -> new HashMap<>());
+
+                IntLogger logN = camN.computeIfAbsent(
+                        tagId, x -> loggerFactory.intLogger(Level.COMP, "N"));
+                DoubleLogger logRMSE = camRMSE.computeIfAbsent(
+                        tagId, x -> loggerFactory.doubleLogger(Level.COMP, "RMSE"));
+                DoubleLogger logMAE = camMAE.computeIfAbsent(
+                        tagId, x -> loggerFactory.doubleLogger(Level.COMP, "MAE"));
+                DoubleLogger logP95 = camP95.computeIfAbsent(
+                        tagId, x -> loggerFactory.doubleLogger(Level.COMP, "P95"));
+
+                log.log(result::result);
+                logN.log(result::n);
+                logRMSE.log(result::rmse);
+                logMAE.log(result::mae);
+                logP95.log(result::p95);
             }
         }
     }

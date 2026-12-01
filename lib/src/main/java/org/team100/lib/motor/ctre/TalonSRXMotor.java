@@ -1,5 +1,6 @@
 package org.team100.lib.motor.ctre;
 
+import org.team100.lib.logging.LogPoller;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.TotalCurrentLog;
 import org.team100.lib.motor.Motor;
@@ -62,7 +63,7 @@ public class TalonSRXMotor implements Motor {
         // m_log_supply = m_log.doubleLogger(Level.TRACE, "supply current (A)");
         // m_log_stator = m_log.doubleLogger(Level.TRACE, "stator current (A)");
         // m_log_duty = m_log.doubleLogger(Level.TRACE, "duty cycle");
-        // LogPoller.register(this::log);
+        LogPoller.register(this::log);
 
     }
 

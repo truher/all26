@@ -1,12 +1,13 @@
 package org.team100.lib.camera;
 
-import java.util.Arrays;
 import java.util.List;
 
 import org.team100.lib.localization.gtsam.Geometry;
 import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.network.BlipWithCorners;
 import org.team100.lib.uncertainty.NoisyTransform3d;
+import org.team100.lib.util.CDF;
+import org.team100.lib.util.Stats;
 import org.team100.lib.util.StrUtil;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
@@ -23,6 +24,7 @@ import gtsam.Marginals;
 import gtsam.Matrix3;
 import gtsam.NonlinearFactorGraph;
 import gtsam.NonlinearOptimizerParams.Verbosity;
+import gtsam.PinholeCamera;
 import gtsam.Point2;
 import gtsam.Point3;
 import gtsam.Pose3;
@@ -43,6 +45,17 @@ import gtsam.noiseModel.Isotropic;
  * barrel, instead of the x-down-the-barrel thing we've done the past few years.
  */
 public class GtsamOffsetSolver {
+    /**
+     * @param result transform and its standard deviation
+     * @param n      number of points used
+     * @param rmse   root mean square error of reprojection
+     * @param mae    mean absolute error of reprojection
+     * @param p95    95th percentile of reprojection error
+     */
+    public record Result(
+            NoisyTransform3d result, int n, double rmse, double mae, double p95) {
+    }
+
     private static final boolean DEBUG = false;
     private final Key m_poseKey;
     private final Pose3 m_posePrior;
@@ -79,15 +92,15 @@ public class GtsamOffsetSolver {
      * 
      * @param blips list of sightings of the same tag by the same camera.
      */
-    public NoisyTransform3d solve(Camera camera, List<BlipWithCorners> blips) {
+    public Result solve(Camera cam, List<BlipWithCorners> blips) {
         Values values = new Values();
         values.insert(m_poseKey, m_posePrior);
 
         NonlinearFactorGraph graph = new NonlinearFactorGraph();
         graph.add(PriorFactor.PriorFactorPose3(m_poseKey, m_posePrior, m_posePriorNoise));
 
-        Intrinsic intrinsic = Intrinsic.get(camera);
-        Distortion distortion = Distortion.get(camera);
+        Intrinsic intrinsic = Intrinsic.get(cam);
+        Distortion distortion = Distortion.get(cam);
 
         shared_ptr<Cal3DS2> K = Cal3DS2.shared(
                 intrinsic.fx(),
@@ -101,13 +114,31 @@ public class GtsamOffsetSolver {
                 distortion.p2(),
                 1e-5);
 
+        int n = 0;
+
         for (BlipWithCorners blip : blips) {
-            addFrame(m_poseKey, K, graph, blip.getCorners());
+            float[] corners = blip.getCorners();
+            for (int cornerIndex = 0; cornerIndex < 4; ++cornerIndex) {
+                Translation3d li = m_landmarks[cornerIndex];
+                Point3 landmark = new Point3(li.getX(), li.getY(), li.getZ());
+                Point2 measured = new Point2(corners[2 * cornerIndex], corners[2 * cornerIndex + 1]);
+                graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
+                        m_poseKey, landmark, measured, K, m_pixelNoise, false));
+                n++;
+            }
         }
 
         LevenbergMarquardtOptimizer optimizer = new LevenbergMarquardtOptimizer(
                 graph, values, m_params);
+        if (DEBUG) {
+            System.out.printf("N: %d\n", n);
+            System.out.println("*** optimize...");
+        }
         Values result = optimizer.optimize();
+        if (DEBUG) {
+            System.out.println("*** ... done!");
+            result.print("result");
+        }
 
         Pose3 resultPose = result.atPose3(m_poseKey);
         Marginals marginals = Marginals.QR(graph, result);
@@ -115,7 +146,39 @@ public class GtsamOffsetSolver {
         // (rx ry rz tx ty rz).
         Vector sigmaV = marginals.marginalCovariance(m_poseKey).diagonal_cwiseSqrt();
 
-        return getNoisyTransform(resultPose, sigmaV);
+        // measure reprojection error
+        CDF cdf = new CDF();
+        Stats stats = new Stats();
+        Stats rmsStats = new Stats();
+
+        Cal3DS2 cal = Geometry.toCal3DS2(cam);
+        PinholeCamera<Cal3DS2> camera = PinholeCamera.PinholeCameraCal3DS2(resultPose, cal);
+
+        for (BlipWithCorners blip : blips) {
+            float[] corners = blip.getCorners();
+            for (int cornerIndex = 0; cornerIndex < 4; ++cornerIndex) {
+                Translation3d li = m_landmarks[cornerIndex];
+                Point3 landmark = new Point3(li.getX(), li.getY(), li.getZ());
+                try {
+                    Point2 estimate = camera.project(landmark);
+                    Point2 measured = new Point2(corners[2 * cornerIndex], corners[2 * cornerIndex + 1]);
+                    double error = measured.minus(estimate).norm();
+                    cdf.add(error);
+                    stats.update(error);
+                    rmsStats.update(error * error);
+                } catch (RuntimeException e) {
+                    if (DEBUG)
+                        System.out.println("caught exception " + e);
+                }
+            }
+        }
+
+        // summary stats
+        double rmse = n > 0 ? Math.sqrt(rmsStats.mean()) : 0;
+        double mae = n > 0 ? stats.mean() : 0;
+        double p95 = n > 0 ? cdf.inv().applyAsDouble(0.95) : 0;
+
+        return new Result(getNoisyTransform(resultPose, sigmaV), n, rmse, mae, p95);
     }
 
     /**
@@ -157,35 +220,6 @@ public class GtsamOffsetSolver {
 
         // TODO: compute and log reprojection error (see OffsetTest.java)
         return new NoisyTransform3d(transform, sigma);
-    }
-
-    void addFrame(
-            Key key,
-            shared_ptr<Cal3DS2> K,
-            NonlinearFactorGraph graph,
-            float[] corners) {
-        if (DEBUG)
-            System.out.printf("addFrame %s\n", Arrays.toString(corners));
-        Translation3d l0 = m_landmarks[0];
-        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
-                key, new Point3(l0.getX(), l0.getY(), l0.getZ()),
-                new Point2(corners[0], corners[1]),
-                K, m_pixelNoise, false));
-        Translation3d l1 = m_landmarks[1];
-        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
-                key, new Point3(l1.getX(), l1.getY(), l1.getZ()),
-                new Point2(corners[2], corners[3]),
-                K, m_pixelNoise, false));
-        Translation3d l2 = m_landmarks[2];
-        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
-                key, new Point3(l2.getX(), l2.getY(), l2.getZ()),
-                new Point2(corners[4], corners[5]),
-                K, m_pixelNoise, false));
-        Translation3d l3 = m_landmarks[3];
-        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
-                key, new Point3(l3.getX(), l3.getY(), l3.getZ()),
-                new Point2(corners[6], corners[7]),
-                K, m_pixelNoise, false));
     }
 
 }

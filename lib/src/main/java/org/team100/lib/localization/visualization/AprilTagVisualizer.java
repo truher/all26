@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.function.DoubleFunction;
 
 import org.team100.lib.coherence.Takt;
-import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.localization.network.BlipWithCorners;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LogPoller;

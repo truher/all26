@@ -35,11 +35,9 @@ public class DriverXboxControl {
     private final LinearFilter m_filterLeftX;
     private final LinearFilter m_filterLeftY;
 
-    /** Cache of smoothed input */
+    /** Caches of smoothed input */
     private final DoubleCache m_rightY;
-    /** Cache of smoothed input */
     private final DoubleCache m_rightX;
-    /** Cache of smoothed input */
     private final DoubleCache m_leftX;
     private final DoubleCache m_leftY;
 
@@ -64,7 +62,6 @@ public class DriverXboxControl {
         m_log_rightX = log.doubleLogger(Level.DEBUG, "right X");
         m_log_leftX = log.doubleLogger(Level.DEBUG, "left X");
         m_log_leftY = log.doubleLogger(Level.DEBUG, "left Y");
-
         LogPoller.register(this::log);
     }
 
@@ -88,15 +85,21 @@ public class DriverXboxControl {
         m_log_rightY.log(m_rightY);
         m_log_rightX.log(m_rightX);
         m_log_leftX.log(m_leftX);
+        m_log_leftY.log(m_leftY);
         // for (int i = 0; i < 12; ++i) {
         // System.out.printf("%1d", m_controller.getRawButton(i) ? 1 : 0);
         // }
         // System.out.println();
     }
 
-    /** Axis 3, filtered */
-    public double rightY() {
-        return m_filterRightY.calculate(m_controller.getRightY());
+    /** Axis 0, filtered */
+    public double leftX() {
+        return m_filterLeftX.calculate(m_controller.getLeftX());
+    }
+
+    /** Axis 1 */
+    public double leftY() {
+        return m_filterLeftY.calculate(m_controller.getLeftY());
     }
 
     /** Axis 2, filtered */
@@ -104,9 +107,9 @@ public class DriverXboxControl {
         return m_filterRightX.calculate(m_controller.getRightX());
     }
 
-    /** Axis 0, filtered */
-    public double leftX() {
-        return m_filterLeftX.calculate(m_controller.getLeftX());
+    /** Axis 3, filtered */
+    public double rightY() {
+        return m_filterRightY.calculate(m_controller.getRightY());
     }
 
     /**
@@ -183,11 +186,6 @@ public class DriverXboxControl {
     /** Button 3 */
     public boolean y() {
         return m_controller.getFaceUpButton();
-    }
-
-    /** Axis 1 */
-    public double leftY() {
-        return m_controller.getLeftY();
     }
 
     /** Axis 5 */

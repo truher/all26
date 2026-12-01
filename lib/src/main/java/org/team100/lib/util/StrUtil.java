@@ -73,6 +73,10 @@ public class StrUtil {
                 t.getX(), t.getY());
     }
 
+    public static String toStr(double x) {
+        return String.format("%6.3f", x);
+    }
+
     public static String transStr(Translation3d t) {
         return String.format("%6.3e, %6.3e, %6.3e",
                 t.getX(), t.getY(), t.getZ());

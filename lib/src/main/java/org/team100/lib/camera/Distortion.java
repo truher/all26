@@ -36,7 +36,6 @@ public class Distortion {
         distortions.put(Camera.SIM3, DEFAULT);
         distortions.put(Camera.COLOR_DETECT_1, COLOR_DETECTd);
         distortions.put(Camera.CAMERA_2A, CAMERA_2Ad);
-        // TODO: more cameras
     }
 
     public static Distortion get(Camera camera) {

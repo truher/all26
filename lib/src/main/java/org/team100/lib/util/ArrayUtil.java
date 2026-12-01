@@ -1,5 +1,7 @@
 package org.team100.lib.util;
 
+import java.util.StringJoiner;
+
 public class ArrayUtil {
     public static double[] toDouble(float[] f) {
         double[] d = new double[f.length];
@@ -23,6 +25,14 @@ public class ArrayUtil {
             y[i] = a * x[i];
         }
         return y;
+    }
+
+    public static String toString(double[] x) {
+        StringJoiner j = new StringJoiner(", ", "[ ", " ]");
+        for (double xx : x) {
+            j.add(StrUtil.toStr(xx));
+        }
+        return j.toString();
     }
 
 }

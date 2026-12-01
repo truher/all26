@@ -1,5 +1,6 @@
 package org.team100.frc2026.targeting;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
@@ -19,6 +20,7 @@ public class TargeterTest {
 
         // in the alliance zone
         FiringParameters fp = targeter.forRange(Optional.empty(), 3).get();
+        assertNotNull(fp);
         // comment these out while we're fiddling with them
         // assertEquals(0.151, fp.elevation(), 0.001);
         // assertEquals(14.019, fp.speed(), 0.001);
@@ -30,6 +32,7 @@ public class TargeterTest {
         // lob lookup never fails.
         Targeter targeter = new Targeter(() -> new Translation2d(8, 0));
         FiringParameters fp = targeter.forRange(Optional.empty(), 6).get();
+        assertNotNull(fp);
         // comment these out while we're fiddling with them
         // assertEquals(0.25, fp.elevation(), 0.001);
         // assertEquals(17, fp.speed(), 0.001);

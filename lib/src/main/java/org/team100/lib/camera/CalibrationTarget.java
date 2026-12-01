@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.team100.lib.localization.map.FieldTag100;
+import org.team100.lib.util.StrUtil;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -17,6 +18,7 @@ import org.wpilib.math.geometry.Translation3d;
  * https://docs.tangramvision.com/metrical/targets/target_construction/#small-tag-configuration
  */
 public class CalibrationTarget {
+    private static final boolean DEBUG = false;
     /** Distance between corners in meters */
     public static double MARKER_LENGTH = 0.0635;
     /** Grid is 10x10 */
@@ -76,6 +78,8 @@ public class CalibrationTarget {
      * @param id     tag id
      */
     static Pose3d center(Pose3d origin, int id) {
+        if (DEBUG)
+            System.out.printf("id %d origin %s\n", id, StrUtil.poseStr(origin));
         // Works for all three versions.
         id = id % 100;
         int col = id % MARKER_GRID_WIDTH;

@@ -102,6 +102,10 @@ public class CameraCalibrator {
         }
     }
 
+    public void close() {
+        m_enable.close();
+    }
+
     /**
      * Updated by the chooser.
      */

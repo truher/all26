@@ -44,6 +44,10 @@ public class CameraVisualizer {
         LogPoller.register(this::log);
     }
 
+    public void close() {
+        m_enable.close();
+    }
+
     private void enable(Boolean enabled) {
         if (enabled != null && enabled) {
             // Start polling for new camera input.

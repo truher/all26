@@ -50,6 +50,8 @@ public class Robot extends TimedRobot100 {
     private final Autons m_autons;
     private final Binder m_binder;
     private final Command m_play;
+    private final OffsetCalibrator offsetCalibrator;
+    private final CameraCalibrator cameraCalibrator;
     private Optional<Alliance> m_alliance;
 
     // figuring out the field logging again
@@ -82,11 +84,11 @@ public class Robot extends TimedRobot100 {
         m_play = Commands.repeatingSequence(m_machinery.play());
 
         // Periodically check to see if we should run the offset calibrator.
-        OffsetCalibrator offsetCalibrator = new OffsetCalibrator(log);
+        offsetCalibrator = new OffsetCalibrator(log);
         addPeriodic(offsetCalibrator::execute, 1);
 
         // Periodically check to see if we should run the camera calibrator.
-        CameraCalibrator cameraCalibrator = new CameraCalibrator(log);
+        cameraCalibrator = new CameraCalibrator(log);
         addPeriodic(cameraCalibrator::execute, 1);
 
         // Try to get Java to load all the classes.
@@ -127,7 +129,7 @@ public class Robot extends TimedRobot100 {
         // System.out.printf(" Left Trigger %f\n", m_binder.m_driver.LeftTriggerAxis());
     }
 
-    ////////////////////////////////////////////////
+    ///////////////////////////////////////////////
     //
     // INITIALIZERS, DO NOT CHANGE THESE
     //
@@ -169,9 +171,11 @@ public class Robot extends TimedRobot100 {
         m_machinery.close();
         m_autons.close();
         m_binder.close();
+        offsetCalibrator.close();
+        cameraCalibrator.close();
     }
 
-    ////////////////////////////////////////////////
+    ///////////////////////////////////////////////
     //
     // EXIT: CLEAN UP
     //
@@ -181,7 +185,7 @@ public class Robot extends TimedRobot100 {
         CommandScheduler.getInstance().cancelAll();
     }
 
-    /////////////////////////////////////////////////
+    ////////////////////////////////////////////////
     //
     // LEAVE ALL THESE EMPTY
     //

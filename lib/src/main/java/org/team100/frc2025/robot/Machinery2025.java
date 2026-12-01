@@ -68,6 +68,8 @@ public class Machinery2025 {
     private final SwerveModuleCollection m_modules;
     private final LEDIndicator m_leds;
     private final GroundTruth m_groundTruth;
+    private final StateEstimator proxyEstimator;
+    private final AprilTagVisualizer m_viz;
 
     final CalgamesMech m_mech;
     final Manipulator m_manipulator;
@@ -117,13 +119,13 @@ public class Machinery2025 {
                 tagReader,
                 odometryEstimate,
                 visionEstimate);
-        StateEstimator proxyEstimator = new StateEstimatorProxy(
+        proxyEstimator = new StateEstimatorProxy(
                 new UpdatedEstimate(fusedEstimate), new NoEstimate());
         m_drive = new SwerveDriveSubsystem(
                 driveLog,
                 proxyEstimator,
                 swerveLocal);
-        new AprilTagVisualizer(fieldLogger, t -> m_drive.getState(t).state());
+        m_viz = new AprilTagVisualizer(fieldLogger, t -> m_drive.getState(t).state());
         new RobotPoseVisualization(fieldLogger, () -> m_drive.getState(), "robot");
 
         ////////////////////////////////////
@@ -186,6 +188,8 @@ public class Machinery2025 {
         // this keeps the tests from conflicting via the use of simulated HAL ports.
         m_modules.close();
         m_leds.close();
+        proxyEstimator.close();
+        m_viz.close();
     }
 
 }

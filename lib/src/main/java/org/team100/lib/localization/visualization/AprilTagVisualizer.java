@@ -118,4 +118,8 @@ public class AprilTagVisualizer {
                         .map(x -> x.toPose2d()).toArray(Pose2d[]::new));
     }
 
+    public void close() {
+        m_enable.close();
+    }
+
 }

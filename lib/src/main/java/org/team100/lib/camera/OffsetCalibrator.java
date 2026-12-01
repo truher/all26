@@ -98,6 +98,10 @@ public class OffsetCalibrator {
         solve();
     }
 
+    public void close() {
+        m_enable.close();
+    }
+
     /**
      * Updated by the chooser.
      */

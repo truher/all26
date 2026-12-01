@@ -81,6 +81,8 @@ public class Machinery implements AutoCloseable {
     public final TrajectoryVisualization m_trajectoryViz;
     public final SwerveKinodynamics m_swerveKinodynamics;
     public final SwerveDriveSubsystem m_drive;
+    private final AprilTagVisualizer m_viz;
+    private final CameraVisualizer m_camviz;
     public final Beeper m_beeper;
 
     public final ProxySolver m_solver;
@@ -145,10 +147,10 @@ public class Machinery implements AutoCloseable {
                 driveLog,
                 m_proxyEstimator,
                 swerveLocal);
-        new AprilTagVisualizer(fieldLogger, t -> m_drive.getState(t).state());
+        m_viz = new AprilTagVisualizer(fieldLogger, t -> m_drive.getState(t).state());
         new RobotPoseVisualization(fieldLogger, () -> m_drive.getState(), "robot");
         new SwerveHistoryVisualization(fieldLogger, m_drive);
-        new CameraVisualizer();
+        m_camviz = new CameraVisualizer();
 
         //
         //
@@ -318,6 +320,8 @@ public class Machinery implements AutoCloseable {
         m_solver.close();
         m_proxyEstimator.close();
         m_drive.close();
+        m_viz.close();
+        m_camviz.close();
     }
 
 }

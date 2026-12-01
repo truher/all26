@@ -17,35 +17,39 @@ import org.wpilib.math.geometry.Transform3d;
  */
 public class OrbitingCalibrationTarget {
 
+    private final List<Transform3d> m_offsets;
     private final Supplier<StateSE2> m_state;
 
     public OrbitingCalibrationTarget(Supplier<StateSE2> state) {
         m_state = state;
+        // +x on the bore of each camera
+        m_offsets = List.of(
+                Offset.get(Camera.SIM0).offset().plus(Offset.FIX.inverse()),
+                Offset.get(Camera.SIM1).offset().plus(Offset.FIX.inverse()),
+                Offset.get(Camera.SIM2).offset().plus(Offset.FIX.inverse()),
+                Offset.get(Camera.SIM3).offset().plus(Offset.FIX.inverse()));
     }
 
     public Iterable<FieldTag100> get() {
         if (!Experiments.INSTANCE.enabled(Experiment.OrbitCalibration))
             return List.of();
-        // current robot pose, plus a bit of z to get to the level of the cameras.
-        Pose3d robot = new Pose3d(m_state.get().pose())
-                .plus(new Transform3d(0, 0, 0.25, Rotation3d.ZERO));
+        // current robot pose.
+        Pose3d robot = new Pose3d(m_state.get().pose());
         // offset is based on time.
         double t = Takt.get();
-        // orbit around the robot every 10 seconds
-        Transform3d theta = new Transform3d(
-                0, 0, 0, new Rotation3d(
-                        0,
-                        -0.5 + 0.25 * Math.sin(t),
-                        t * Math.PI / 5));
-        Transform3d r = new Transform3d(
-                1.5,
-                0.36,
-                -0.36,
-                new Rotation3d(
-                        0,
-                        0.3 * Math.sin(t / 2),
-                        0.3 * Math.sin(t / 3) + Math.PI));
-        Pose3d transform = robot.plus(theta).plus(r);
+        // 4 sec on each camera, 4 cameras
+        Transform3d offset = m_offsets.get((int) (t / 4) % 4);
+        // 1m away
+        Transform3d out = new Transform3d(1, 0, 0, new Rotation3d());
+        // one turn in 4 sec
+        Transform3d roll = new Transform3d(0, 0, 0, new Rotation3d((t / 4) * 2 * Math.PI, 0, 0));
+        // fixed pitch
+        Transform3d pitch = new Transform3d(0, 0, 0, new Rotation3d(0, Math.PI / 3, 0));
+        // point the tag normal at the camera
+        Transform3d tag = new Transform3d(0, 0, 0, new Rotation3d(0, 0, Math.PI));
+
+        Pose3d transform = robot.plus(offset).plus(out).plus(roll)
+                .plus(pitch).plus(roll.inverse()).plus(tag).plus(CalibrationTarget.center().inverse());
         CalibrationTarget target = new CalibrationTarget(transform, 1);
         return target.all();
     }

@@ -44,6 +44,12 @@ public class CalibrationTarget {
         return m_tags;
     }
 
+    /** the center of the target relative to the origin (lower-left tag) */
+    public static Transform3d center() {
+        double l = 4.5 * GRID_SPACING;
+        return new Transform3d(0, l, l, Rotation3d.ZERO);
+    }
+
     /** Corner landmarks in the YZ plane. */
     public static Translation3d[] landmarks(Pose3d origin, int id) {
         return tag(origin, id).corners();

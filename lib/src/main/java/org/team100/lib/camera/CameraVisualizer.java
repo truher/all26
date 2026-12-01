@@ -119,21 +119,16 @@ public class CameraVisualizer {
     }
 
     /**
-     * Pose for pixel values, normalized using the focal length.
+     * Pose for pixel values.
      * 
      * Inverts the vertical coordinate, since the field widget is x-right, y-up
-     * and the camera is x-right y-down. Does not subtract the intrinsic center,
-     * because the field widget only uses positive numbers.
+     * and the camera is x-right y-down.
      * 
      * @param u pixel "u", camera horizontal, positive right
      * @param v pixel "v" , camera vertical, positive down
      */
     private Pose2d pose(Camera camera, double u, double v) {
         Intrinsic K = Intrinsic.get(camera);
-        // double x = u / K.fx();
-        // double y = (2 * K.cy() - v) / K.fy();
-        // return new Pose2d(x, y, Rotation2d.ZERO);
-        // just use pixels.
         double x = u;
         double y = 2 * K.cy() - v;
         return new Pose2d(x, y, Rotation2d.ZERO);

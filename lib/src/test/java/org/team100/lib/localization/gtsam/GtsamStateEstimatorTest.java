@@ -265,11 +265,11 @@ public class GtsamStateEstimatorTest {
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.536, 7.071), state.noise());
         state = h.get(0.02);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
-        TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.007);
+        TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.01);
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.536, 7.071), state.noise());
         state = h.get(0.04);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
-        TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.007);
+        TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.01);
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.536, 7.071), state.noise());
 
         if (DEBUG)

@@ -48,8 +48,6 @@ public class Intrinsic {
         intrinsics.put(Camera.AT_X, SIM_DEFAULT);
         intrinsics.put(Camera.COLOR_DETECT_1, COLOR_DETECTi);
         intrinsics.put(Camera.CAMERA_2A, CAMERA_2Ai);
-
-        // TODO: more cameras
     }
 
     public static Intrinsic get(Camera camera) {

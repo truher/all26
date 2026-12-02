@@ -180,9 +180,7 @@ public abstract class Talon6Motor implements Motor {
         Cache.registerSignal(motorDeviceTemp);
 
         // None of these need to refresh.
-        // this latency compensation uses takt time rather than the real clock.
         m_position = Cache.ofDouble(() -> {
-            // TODO: this is wrong, it uses the *current* time rather than the takt.
             double latency = Utils.getCurrentTimeSeconds() - motorPositionRev.getTimestamp().getTime();
             if (latency > 0.04) {
                 if (DEBUG)

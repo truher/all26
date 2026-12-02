@@ -86,7 +86,6 @@ public class Machinery2025 {
         fieldLogger = field;
         LoggerFactory driveLog = logger.name("Drive");
 
-        ////////////////////////////////////
         //
         // DRIVETRAIN
         //
@@ -128,14 +127,12 @@ public class Machinery2025 {
         m_viz = new AprilTagVisualizer(fieldLogger, t -> m_drive.getState(t).state());
         new RobotPoseVisualization(fieldLogger, () -> m_drive.getState(), "robot");
 
-        ////////////////////////////////////
         //
         // TARGETING
         //
         m_targets = new Targets(
                 driveLog, fieldLogger, 0.2, t -> m_drive.getState(t).state());
 
-        ////////////////////////////////////
         //
         // SUBSYSTEMS
         //
@@ -144,7 +141,6 @@ public class Machinery2025 {
         m_climber = new Climber2025(logger, currentLog, new CanId(13), CANPort.CAN_S0);
         m_climberIntake = new ClimberIntake(logger, currentLog, new CanId(14), CANPort.CAN_S0);
 
-        ////////////////////////////////////
         //
         // VISUALIZATIONS
         //
@@ -152,35 +148,32 @@ public class Machinery2025 {
         new CalgamesViz(m_mech);
         new ClimberVisualization(m_climber, m_climberIntake);
 
-        ////////////////////////////////////
         //
         // LED INDICATOR
         //
         m_leds = new LEDIndicator(m_manipulator, m_climberIntake);
         m_beeper = new Beeper(m_mech, m_manipulator, m_drive);
 
-        ////////////////////////////////////////////////////////////
         ///
         /// GROUND TRUTH and SIMULATION
         ///
-        m_groundTruth = new GroundTruth(m_swerveKinodynamics, m_modules);
-        // Visualization of the simulated "ground truth" of the robot pose.
-        new RobotPoseVisualization(fieldLogger, m_groundTruth::get, "ground truth");
-
-        // Simulated camera uses the ground truth because the real cameras are not aware
-        // of the pose estimate.
-        SimulatedTagCornerDetector.get(layout::all, m_groundTruth::get);
-        SimulatedTargetWriter.get(symmetry, m_groundTruth::get);
-
-        // Log the difference between the ground truth and estimated state
-        new StateError(logger, m_groundTruth::get, () -> m_drive.getState(Takt.get()));
+        if (RobotBase.isSimulation()) {
+            m_groundTruth = new GroundTruth(m_swerveKinodynamics, m_modules);
+            new RobotPoseVisualization(fieldLogger, m_groundTruth::get, "ground truth");
+            SimulatedTagCornerDetector.get(layout::all, m_groundTruth::get);
+            SimulatedTargetWriter.get(symmetry, m_groundTruth::get);
+            new StateError(logger, m_groundTruth::get, () -> m_drive.getState(Takt.get()));
+        } else {
+            m_groundTruth = null;
+        }
     }
 
     public void resetPose(NoisyPose2d p) {
         StateSE2 state = new StateSE2(p.pose(), VelocitySE2.ZERO);
         m_drive.reset(Takt.get(), new NoisyStateSE2(state, p.noise()));
         // also reset the ground truth, otherwise the cameras retain the old pose
-        m_groundTruth.resetPose(state);
+        if (m_groundTruth != null)
+            m_groundTruth.resetPose(state);
     }
 
     public void close() {

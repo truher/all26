@@ -39,7 +39,6 @@ public class Intake extends SubsystemBase implements Music {
     private final OutboardLinearVelocityServo m_servo1;
     private final OutboardLinearVelocityServo m_servo2;
 
-    @SuppressWarnings("unused")
     public Intake(LoggerFactory parent, TotalCurrentLog currentLog) {
         LoggerFactory log = parent.type(this);
         LoggerFactory log1 = log.name("motor1");

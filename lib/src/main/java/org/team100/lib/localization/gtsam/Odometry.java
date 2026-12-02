@@ -96,8 +96,6 @@ public class Odometry {
      * 
      * If possible, it creates a factor linking the new measurement with
      * the previous one.
-     * 
-     * TODO: move the constants here to the class, make this not static.
      */
     void odoGyro(
             Values m_result,

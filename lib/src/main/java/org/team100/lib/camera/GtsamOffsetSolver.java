@@ -218,7 +218,6 @@ public class GtsamOffsetSolver {
                 sigmaV.at(3), sigmaV.at(4), sigmaV.at(5),
                 sigmaV.at(0), sigmaV.at(1), sigmaV.at(2) };
 
-        // TODO: compute and log reprojection error (see OffsetTest.java)
         return new NoisyTransform3d(transform, sigma);
     }
 

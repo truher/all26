@@ -208,11 +208,7 @@ public class SimulatedTagCornerDetector {
             return null;
         }
         return new BlipWithCorners(
-                timeUs, tag.getID(), ArrayUtil.toFloat(corners), cameraToTag);
-        // stop sending the pose.
-        // TODO: remove the pose field.
-        // return new BlipWithCorners(
-        //         timeUs, tag.getID(), ArrayUtil.toFloat(corners), null);
+                timeUs, tag.getID(), ArrayUtil.toFloat(corners), Transform3d.ZERO);
     }
 
     /**

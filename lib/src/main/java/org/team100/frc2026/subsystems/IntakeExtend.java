@@ -43,7 +43,6 @@ public class IntakeExtend extends SubsystemBase implements Music {
     private final LinearPositionServo m_servo;
     private final LinearPositionServo m_Servo2;
 
-    @SuppressWarnings("unused")
     public IntakeExtend(LoggerFactory parent, TotalCurrentLog currentLog) {
         LoggerFactory log = parent.type(this);
         LoggerFactory log1 = log.name("Extend Left");

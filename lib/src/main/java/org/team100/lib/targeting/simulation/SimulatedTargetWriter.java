@@ -14,9 +14,6 @@ import org.team100.lib.coherence.Takt;
 import org.team100.lib.experiments.Experiment;
 import org.team100.lib.experiments.Experiments;
 import org.team100.lib.localization.map.FieldSymmetry;
-import org.team100.lib.logging.Level;
-import org.team100.lib.logging.LoggerFactory;
-import org.team100.lib.logging.LoggerFactory.DoubleLogger;
 import org.team100.lib.state.StateSE2;
 import org.team100.lib.targeting.network.Target;
 import org.wpilib.framework.RobotBase;
@@ -43,7 +40,6 @@ public class SimulatedTargetWriter {
     private static final double DELAY = 0.085;
 
     private final Map<Camera, StructArrayPublisher<Target>> m_publishers;
-    private final DoubleLogger m_log_poseTimestamp;
     private final List<Camera> m_cameras;
     /** State estimate for the given timestamp in seconds */
     private final DoubleFunction<StateSE2> m_history;
@@ -54,12 +50,9 @@ public class SimulatedTargetWriter {
     private final NetworkTableInstance m_inst;
 
     public SimulatedTargetWriter(
-            LoggerFactory parent,
             List<Camera> cameras,
             DoubleFunction<StateSE2> history,
             Supplier<Translation2d[]> targets) {
-        LoggerFactory log = parent.type(this);
-        m_log_poseTimestamp = log.doubleLogger(Level.TRACE, "pose timestamp (s)");
         m_cameras = cameras;
         m_history = history;
         m_targets = targets;
@@ -84,11 +77,9 @@ public class SimulatedTargetWriter {
     }
 
     public static SimulatedTargetWriter get(
-            LoggerFactory parent,
             FieldSymmetry symmetry,
             DoubleFunction<StateSE2> history) {
         return new SimulatedTargetWriter(
-                parent,
                 List.of(Camera.SIM0, Camera.SIM1, Camera.SIM2, Camera.SIM3),
                 history,
                 () -> symmetry.image(new Translation2d[] {
@@ -106,7 +97,6 @@ public class SimulatedTargetWriter {
             System.out.println("simulated target write update");
         // select pose from a little while ago
         double timestampS = Takt.get() - DELAY;
-        m_log_poseTimestamp.log(() -> timestampS);
         Pose2d pose = m_history.apply(timestampS).pose();
 
         // Use exactly the timestamp used in this history lookup.

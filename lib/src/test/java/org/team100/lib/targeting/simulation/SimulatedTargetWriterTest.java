@@ -35,7 +35,6 @@ public class SimulatedTargetWriterTest implements Timeless {
         Targets reader = new Targets(logger, logger, 100, x -> p);
         Thread.sleep(100);
         SimulatedTargetWriter writer = new SimulatedTargetWriter(
-                logger,
                 List.of(Camera.TEST4),
                 x -> p,
                 () -> new Translation2d[] {

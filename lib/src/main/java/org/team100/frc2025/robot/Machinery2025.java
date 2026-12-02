@@ -170,8 +170,7 @@ public class Machinery2025 {
         // Simulated camera uses the ground truth because the real cameras are not aware
         // of the pose estimate.
         SimulatedTagCornerDetector.get(layout::all, m_groundTruth::get);
-        LoggerFactory simLog = logger.name("Simulation");
-        SimulatedTargetWriter.get(simLog, symmetry, m_groundTruth::get);
+        SimulatedTargetWriter.get(symmetry, m_groundTruth::get);
 
         // Log the difference between the ground truth and estimated state
         new StateError(logger, m_groundTruth::get, () -> m_drive.getState(Takt.get()));

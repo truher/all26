@@ -1,7 +1,5 @@
 package org.team100.frc2026.robot;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -56,6 +54,7 @@ import org.team100.lib.targeting.simulation.SimulatedTargetWriter;
 import org.team100.lib.uncertainty.IsotropicNoiseSE2;
 import org.team100.lib.uncertainty.NoisyPose2d;
 import org.team100.lib.uncertainty.NoisyStateSE2;
+import org.team100.lib.util.IterUtil;
 import org.team100.lib.visualization.RobotPoseVisualization;
 import org.team100.lib.visualization.SwerveHistoryVisualization;
 import org.team100.lib.visualization.TrajectoryVisualization;
@@ -98,7 +97,6 @@ public class Machinery implements AutoCloseable {
     public Machinery(LoggerFactory logger, LoggerFactory fieldLogger, TotalCurrentLog currentLog) {
         LoggerFactory driveLog = logger.name("Drive");
 
-        //
         //
         // DRIVETRAIN
         //
@@ -153,7 +151,6 @@ public class Machinery implements AutoCloseable {
         m_camviz = new CameraVisualizer();
 
         //
-        //
         // TARGETING
         //
 
@@ -188,50 +185,34 @@ public class Machinery implements AutoCloseable {
         m_conveyor = new Conveyor(logger, currentLog);
 
         //
-        //
         // VISUALIZATIONS
         //
         m_trajectoryViz = new TrajectoryVisualization(fieldLogger);
 
-        //
         //
         // INDICATOR
         //
         // Beeper makes beeps to warn about testing.
         m_beeper = new Beeper(m_drive);
 
-        ////////////////////////////////////////////////////////////
-        ///
-        /// GROUND TRUTH and SIMULATION
-        ///
-        m_groundTruth = new GroundTruth(m_swerveKinodynamics, m_modules);
+        //
+        // SIMULATION
+        //
+        if (RobotBase.isSimulation()) {
+            m_groundTruth = new GroundTruth(m_swerveKinodynamics, m_modules);
+            new RobotPoseVisualization(fieldLogger, m_groundTruth::get, "ground truth");
+            OrbitingCalibrationTarget orbiting = new OrbitingCalibrationTarget(m_groundTruth::get);
+            Supplier<Iterable<FieldTag100>> alltags = () -> IterUtil.concat(layout.all(), orbiting.get());
+            SimulatedTagCornerDetector.get(alltags, m_groundTruth::get);
+            SimulatedTargetWriter.get(symmetry, m_groundTruth::get);
+            new StateError(logger, m_groundTruth::get, () -> m_drive.getState(Takt.get()));
+        } else {
+            m_groundTruth = null;
+        }
 
-        // Visualization of the simulated "ground truth" of the robot pose.
-        new RobotPoseVisualization(fieldLogger, m_groundTruth::get, "ground truth");
-
-        OrbitingCalibrationTarget orbiting = new OrbitingCalibrationTarget(m_groundTruth::get);
-
-        Supplier<Iterable<FieldTag100>> alltags = () -> {
-            List<FieldTag100> all = new ArrayList<>();
-            layout.all().forEach(all::add);
-            orbiting.get().forEach(all::add);
-            return all;
-        };
-
-        // Simulated camera uses the ground truth because the real cameras are not aware
-        // of the pose estimate.
-        SimulatedTagCornerDetector.get(alltags, m_groundTruth::get);
-        LoggerFactory simLog = logger.name("Simulation");
-        SimulatedTargetWriter.get(simLog, symmetry, m_groundTruth::get);
-
-        // Log the difference between the ground truth and estimated state
-        new StateError(logger, m_groundTruth::get, () -> m_drive.getState(Takt.get()));
-
-        ///////////////////////////////////
-        /// 
-        /// EXPERIMENT OVERRIDES
-        /// 
-
+        //
+        // EXPERIMENT OVERRIDES
+        //
         // Without cameras, this should always be on.
         // Experiments.INSTANCE.override(Experiment.PerfectGyro, true);
 
@@ -253,7 +234,8 @@ public class Machinery implements AutoCloseable {
         StateSE2 state = new StateSE2(p.pose(), VelocitySE2.ZERO);
         m_drive.reset(Takt.get(), new NoisyStateSE2(state, p.noise()));
         // also reset the ground truth, otherwise the cameras retain the old pose
-        m_groundTruth.resetPose(state);
+        if (m_groundTruth != null)
+            m_groundTruth.resetPose(state);
     }
 
     /** Erase the pose history, use high variance for pose estimate. */

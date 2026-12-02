@@ -12,78 +12,48 @@ import org.team100.lib.util.NamedChooser;
  * Used to select estimators: the "fusor" one or the "GTSAM" one.
  */
 public class StateEstimatorProxy implements StateEstimator {
-    enum EstimatorChoice {
-        A, B
-    }
-
-    private final StateEstimator m_A;
-    private final StateEstimator m_B;
-    private final NamedChooser<EstimatorChoice> m_chooser;
-    private EstimatorChoice m_choice;
+    private final NamedChooser<StateEstimator> m_chooser;
+    private StateEstimator m_choice;
 
     public StateEstimatorProxy(StateEstimator a, StateEstimator b) {
-        m_A = a;
-        m_B = b;
         m_chooser = new NamedChooser<>("State Estimator");
-        m_chooser.addDefault(EstimatorChoice.A.name(), EstimatorChoice.A);
-        m_chooser.add(EstimatorChoice.B.name(), EstimatorChoice.B);
-        m_choice = EstimatorChoice.A;
-        // m_chooser.onChange(this::update);
+        m_chooser.addDefault(a.getClass().getSimpleName(), a);
+        m_chooser.add(b.getClass().getSimpleName(), b);
+        m_choice = a;
     }
 
-    private void update(EstimatorChoice choice) {
-        // Avoid transients when switching estimators.
-        double now = Takt.get();
-        // Use the *current* estimate. Otherwise the new estimator remembers whatever it
-        // thought the last time it was active.
-        NoisyStateSE2 state = getState(now);
-        m_choice = choice;
-        reset(now, state);
-    }
-
-    private EstimatorChoice choice() {
-        EstimatorChoice selected = m_chooser.getSelected();
-        if (selected == m_choice) {
-            return m_choice;
+    private StateEstimator choice() {
+        StateEstimator selected = m_chooser.getSelected();
+        if (selected != m_choice) {
+            // Need to change, reset with the current estimate.
+            // Otherwise the new estimator remembers its state from
+            // the last time it was active.
+            double now = Takt.get();
+            NoisyStateSE2 oldState = m_choice.getState(now);
+            m_choice = selected;
+            m_choice.reset(now, oldState);
         }
-        update(selected);
-        return selected;
+        return m_choice;
     }
 
     @Override
     public ImmutableSwerveHistory update(double timestamp) {
-        return switch (choice()) {
-            case A -> m_A.update(timestamp);
-            case B -> m_B.update(timestamp);
-            default -> throw new IllegalStateException();
-        };
+        return choice().update(timestamp);
     }
 
     @Override
     public NoisyStateSE2 getState(double timestampS) {
-        return switch (choice()) {
-            case A -> m_A.getState(timestampS);
-            case B -> m_B.getState(timestampS);
-            default -> throw new IllegalStateException();
-        };
+        return choice().getState(timestampS);
     }
 
     @Override
     public void reset(double timestampS, NoisyStateSE2 state) {
-        switch (choice()) {
-            case A -> m_A.reset(timestampS, state);
-            case B -> m_B.reset(timestampS, state);
-            default -> throw new IllegalStateException();
-        }
+        choice().reset(timestampS, state);
     }
 
     @Override
     public Map<Double, NoisyStateSE2> all() {
-        return switch (choice()) {
-            case A -> m_A.all();
-            case B -> m_B.all();
-            default -> throw new IllegalStateException();
-        };
+        return choice().all();
     }
 
     @Override

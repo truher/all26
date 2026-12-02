@@ -1,7 +1,6 @@
 package org.team100.frc2026;
 
 import java.nio.file.Paths;
-import java.util.Optional;
 
 import org.team100.frc2026.auton.Autons;
 import org.team100.frc2026.robot.Binder;
@@ -26,8 +25,6 @@ import org.team100.lib.visualization.AutonVisualization;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
 import org.wpilib.command2.Commands;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.networktables.NetworkTableInstance;
 
@@ -97,11 +94,11 @@ public class Robot extends TimedRobot100 {
     }
 
     // private void allianceChangeAutonViz() {
-    //     Optional<Alliance> alliance = MatchState.getAlliance();
-    //     if (m_alliance == null || !alliance.equals(m_alliance)) {
-    //         m_alliance = alliance;
-    //         m_autoViz.show();
-    //     }
+    // Optional<Alliance> alliance = MatchState.getAlliance();
+    // if (m_alliance == null || !alliance.equals(m_alliance)) {
+    // m_alliance = alliance;
+    // m_autoViz.show();
+    // }
     // }
 
     /** Called in the main loop. */
@@ -129,7 +126,7 @@ public class Robot extends TimedRobot100 {
         // System.out.printf(" Left Trigger %f\n", m_binder.m_driver.LeftTriggerAxis());
     }
 
-    ///////////////////////////////////////////////
+    //////////////////////////////////////////////
     //
     // INITIALIZERS, DO NOT CHANGE THESE
     //
@@ -175,7 +172,7 @@ public class Robot extends TimedRobot100 {
         cameraCalibrator.close();
     }
 
-    ///////////////////////////////////////////////
+    //////////////////////////////////////////////
     //
     // EXIT: CLEAN UP
     //
@@ -185,7 +182,7 @@ public class Robot extends TimedRobot100 {
         CommandScheduler.getInstance().cancelAll();
     }
 
-    ////////////////////////////////////////////////
+    ///////////////////////////////////////////////
     //
     // LEAVE ALL THESE EMPTY
     //

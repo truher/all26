@@ -88,7 +88,6 @@ public class TargetsTest implements Timeless {
         Targets reader = new Targets(logger, logger, 100, (x) -> p);
         Thread.sleep(200);
         SimulatedTargetWriter writer = new SimulatedTargetWriter(
-                logger,
                 List.of(Camera.TEST4),
                 x -> p,
                 () -> new Translation2d[] { new Translation2d(1, 0) });
@@ -127,7 +126,6 @@ public class TargetsTest implements Timeless {
         Targets reader = new Targets(logger, logger, 100, (x) -> p);
         Thread.sleep(100);
         SimulatedTargetWriter writer = new SimulatedTargetWriter(
-                logger,
                 List.of(Camera.TEST4, Camera.TEST5),
                 x -> p,
                 () -> new Translation2d[] { new Translation2d(1, 0) });
@@ -169,7 +167,6 @@ public class TargetsTest implements Timeless {
         Targets reader = new Targets(logger, logger, 100, x -> p);
         Thread.sleep(100);
         SimulatedTargetWriter writer = new SimulatedTargetWriter(
-                logger,
                 List.of(Camera.TEST4),
                 x -> p,
                 () -> new Translation2d[] {
@@ -212,7 +209,6 @@ public class TargetsTest implements Timeless {
         Targets reader = new Targets(logger, logger, 100, (x) -> p);
         Thread.sleep(50);
         SimulatedTargetWriter writer = new SimulatedTargetWriter(
-                logger,
                 List.of(Camera.TEST4, Camera.TEST5),
                 x -> p,
                 () -> new Translation2d[] {

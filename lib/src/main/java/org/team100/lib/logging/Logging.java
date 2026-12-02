@@ -24,7 +24,7 @@ public class Logging {
     /** Root is "log". */
     private final LoggerFactory rootLogger;
     /** Saves getSelected() calls */
-    private Level m_selectedLevel;
+    // private Level m_selectedLevel;
 
     /**
      * Clients should use the static instance, not the constructor.
@@ -35,7 +35,7 @@ public class Logging {
             m_LevelChooser.add(level.name(), level);
         }
         m_LevelChooser.addDefault(DEFAULT_LEVEL.name(), DEFAULT_LEVEL);
-        m_selectedLevel = DEFAULT_LEVEL;
+        // m_selectedLevel = DEFAULT_LEVEL;
         ntLogger = new NTPrimitiveLogger();
         // alpha7 glass uses a different key for field objects
         fieldLogger = new LoggerFactory(this::getLevel, "Telemetry/Field", ntLogger);
@@ -45,7 +45,7 @@ public class Logging {
         SignalLogger.enableAutoLogging(false);
         // Disable the REV log we never use.
         StatusLogger.disableAutoLogging();
-        m_LevelChooser.onChange(this::update);
+        // m_LevelChooser.onChange(this::update);
     }
 
     public static LoggerFactory root() {
@@ -66,11 +66,12 @@ public class Logging {
         return 0;
     }
 
-    private void update(Level level) {
-        m_selectedLevel = level;
-    }
+    // private void update(Level level) {
+    //     m_selectedLevel = level;
+    // }
 
     private Level getLevel() {
-        return m_selectedLevel;
+        return m_LevelChooser.getSelected();
+        // return m_selectedLevel;
     }
 }

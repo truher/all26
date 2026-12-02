@@ -28,7 +28,7 @@ public class StateEstimatorProxy implements StateEstimator {
         m_chooser.addDefault(EstimatorChoice.A.name(), EstimatorChoice.A);
         m_chooser.add(EstimatorChoice.B.name(), EstimatorChoice.B);
         m_choice = EstimatorChoice.A;
-        m_chooser.onChange(this::update);
+        // m_chooser.onChange(this::update);
     }
 
     private void update(EstimatorChoice choice) {
@@ -41,9 +41,18 @@ public class StateEstimatorProxy implements StateEstimator {
         reset(now, state);
     }
 
+    private EstimatorChoice choice() {
+        EstimatorChoice selected = m_chooser.getSelected();
+        if (selected == m_choice) {
+            return m_choice;
+        }
+        update(selected);
+        return selected;
+    }
+
     @Override
     public ImmutableSwerveHistory update(double timestamp) {
-        return switch (m_choice) {
+        return switch (choice()) {
             case A -> m_A.update(timestamp);
             case B -> m_B.update(timestamp);
             default -> throw new IllegalStateException();
@@ -52,7 +61,7 @@ public class StateEstimatorProxy implements StateEstimator {
 
     @Override
     public NoisyStateSE2 getState(double timestampS) {
-        return switch (m_choice) {
+        return switch (choice()) {
             case A -> m_A.getState(timestampS);
             case B -> m_B.getState(timestampS);
             default -> throw new IllegalStateException();
@@ -61,7 +70,7 @@ public class StateEstimatorProxy implements StateEstimator {
 
     @Override
     public void reset(double timestampS, NoisyStateSE2 state) {
-        switch (m_choice) {
+        switch (choice()) {
             case A -> m_A.reset(timestampS, state);
             case B -> m_B.reset(timestampS, state);
             default -> throw new IllegalStateException();
@@ -70,7 +79,7 @@ public class StateEstimatorProxy implements StateEstimator {
 
     @Override
     public Map<Double, NoisyStateSE2> all() {
-        return switch (m_choice) {
+        return switch (choice()) {
             case A -> m_A.all();
             case B -> m_B.all();
             default -> throw new IllegalStateException();

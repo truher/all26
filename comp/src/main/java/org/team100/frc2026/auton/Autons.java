@@ -1,7 +1,5 @@
 package org.team100.frc2026.auton;
 
-import java.util.function.Consumer;
-
 import org.team100.frc2026.robot.Machinery;
 import org.team100.lib.config.AnnotatedCommand;
 import org.team100.lib.config.AutonChooser;
@@ -233,9 +231,9 @@ public class Autons implements AutoCloseable {
         return m_autonChooser.get();
     }
 
-    public void onChange(Consumer<AnnotatedCommand> listener) {
-        m_autonChooser.onChange(listener);
-    }
+    // public void onChange(Consumer<AnnotatedCommand> listener) {
+    // m_autonChooser.onChange(listener);
+    // }
 
     @Override
     public void close() {

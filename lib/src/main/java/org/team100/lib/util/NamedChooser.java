@@ -2,7 +2,6 @@ package org.team100.lib.util;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.function.Consumer;
 
 import org.wpilib.tunable.Selectable;
 import org.wpilib.tunable.Tunables;
@@ -36,9 +35,11 @@ public class NamedChooser<T> {
         m_selectable.addDefault(name, object);
     }
 
-    public void onChange(Consumer<T> listener) {
-        m_selectable.onChange(listener);
-    }
+    // Selectable.onChange() isn't called at startup if NT supplies a non-default
+    // initial value, so the caller needs to handle changes itself anyway.
+    // public void onChange(Consumer<T> listener) {
+    // m_selectable.onChange(listener);
+    // }
 
     public T getSelected() {
         return m_selectable.getSelected();

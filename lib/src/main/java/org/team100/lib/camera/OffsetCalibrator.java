@@ -84,16 +84,18 @@ public class OffsetCalibrator {
         m_enable = new NamedChooser<>(name);
         m_enable.addDefault(name + " OFF", false);
         m_enable.add(name + " ON", true);
-        m_enable.onChange(this::enable);
+        // m_enable.onChange(this::enable);
     }
 
     /**
      * This should be called periodically, e.g. in TimedRobot.addPeriodic().
      */
     public void execute() {
-        Boolean enabled = m_enable.getSelected();
-        if (enabled == null || !enabled)
+        if (!enabled())
             return;
+        // Boolean enabled = m_enable.getSelected();
+        // if (enabled == null || !enabled)
+        // return;
         read();
         solve();
     }
@@ -105,20 +107,48 @@ public class OffsetCalibrator {
     /**
      * Updated by the chooser.
      */
-    private void enable(Boolean enabled) {
-        if (enabled != null && enabled) {
-            // Forget the previously-read input.
-            m_queue.clear();
-            // Start polling for new camera input.
+    // private void enable(Boolean enabled) {
+    // if (enabled != null && enabled) {
+    // // Forget the previously-read input.
+    // m_queue.clear();
+    // // Start polling for new camera input.
+    // m_reader = new CameraReader<>(
+    // "vision",
+    // "blips_with_corners",
+    // StructBuffer.create(BlipWithCorners.struct),
+    // 50);
+    // } else {
+    // // Stop polling.
+    // m_reader.close();
+    // m_reader = null;
+    // }
+    // }
+
+    /** Return true if we should proceed */
+    private boolean enabled() {
+        Boolean enable = m_enable.getSelected();
+        if (m_reader == null) {
+            // currently disabled
+            if (enable == null || enable == false) {
+                // should be disabled
+                return false;
+            }
+            // should enable
             m_reader = new CameraReader<>(
                     "vision",
                     "blips_with_corners",
-                    StructBuffer.create(BlipWithCorners.struct),
-                    50);
+                    StructBuffer.create(BlipWithCorners.struct));
+            return true;
         } else {
-            // Stop polling.
+            // currently enabled
+            if (enable != null && enable == true) {
+                // should be enabled
+                return true;
+            }
+            // should disable
             m_reader.close();
             m_reader = null;
+            return false;
         }
     }
 

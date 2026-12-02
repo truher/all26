@@ -52,7 +52,7 @@ public class Robot extends TimedRobot100 {
     private final Command m_play;
     private final OffsetCalibrator offsetCalibrator;
     private final CameraCalibrator cameraCalibrator;
-    private Optional<Alliance> m_alliance;
+    // private Optional<Alliance> m_alliance;
 
     // figuring out the field logging again
     // Field2d f = new Field2d();
@@ -74,11 +74,11 @@ public class Robot extends TimedRobot100 {
         m_machinery = new Machinery(log, fieldLogger, m_robotLog.totalCurrentLog());
         m_binder = new Binder(log, m_machinery);
         m_autons = new Autons(log, m_machinery);
-        m_autoViz = new AutonVisualization(fieldLogger);
-        m_autons.onChange(m_autoViz::show);
+        m_autoViz = new AutonVisualization(fieldLogger, m_autons::getAnnotated);
+        // m_autons.onChange(m_autoViz::show);
 
         // Update the auton viz if the alliance state changes (e.g. in sim)
-        addPeriodic(this::allianceChangeAutonViz, 1);
+        // addPeriodic(this::allianceChangeAutonViz, 1);
 
         // Play music
         m_play = Commands.repeatingSequence(m_machinery.play());
@@ -96,13 +96,13 @@ public class Robot extends TimedRobot100 {
         System.out.printf("Total Logger Keys: %d\n", Logging.keyCount());
     }
 
-    private void allianceChangeAutonViz() {
-        Optional<Alliance> alliance = MatchState.getAlliance();
-        if (m_alliance == null || !alliance.equals(m_alliance)) {
-            m_alliance = alliance;
-            m_autoViz.show(m_autons.getAnnotated());
-        }
-    }
+    // private void allianceChangeAutonViz() {
+    //     Optional<Alliance> alliance = MatchState.getAlliance();
+    //     if (m_alliance == null || !alliance.equals(m_alliance)) {
+    //         m_alliance = alliance;
+    //         m_autoViz.show();
+    //     }
+    // }
 
     /** Called in the main loop. */
     @Override
@@ -154,7 +154,7 @@ public class Robot extends TimedRobot100 {
     public void teleopInit() {
         CommandScheduler.getInstance().cancelAll();
         // don't show the auton in teleop
-        m_autoViz.clear();
+        m_autoViz.hide();
     }
 
     // TODO: revive test mode for 2027
@@ -197,7 +197,7 @@ public class Robot extends TimedRobot100 {
     @Override
     public void disabledInit() {
         // show the auton again when disabling.
-        m_autoViz.show(m_autons.getAnnotated());
+        m_autoViz.show();
         // play music
         CommandScheduler.getInstance().schedule(m_play);
     }

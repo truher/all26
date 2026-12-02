@@ -27,7 +27,8 @@ public class Experiments {
             Experiment.IncludeTorqueFeedForward);
 
     /** Key = experiment, value = enabled. */
-    private final Map<Experiment, Boolean> m_enabled;
+    // private final Map<Experiment, Boolean> m_enabled;
+    private final Map<Experiment, ExperimentChooser> m_choosers;
     /**
      * Key = experiment, value = enabled.
      * Takes precedence.
@@ -35,7 +36,8 @@ public class Experiments {
     private final Map<Experiment, Boolean> m_override;
 
     private Experiments() {
-        m_enabled = new EnumMap<>(Experiment.class);
+        // m_enabled = new EnumMap<>(Experiment.class);
+        m_choosers = new EnumMap<>(Experiment.class);
         m_override = new EnumMap<>(Experiment.class);
         System.out.println("===============================================================");
         System.out.println("== EXPERIMENTS");
@@ -45,15 +47,16 @@ public class Experiments {
             if (m_defaults.contains(e)) {
                 widget.addDefault(on(e), true);
                 widget.add(off(e), false);
-                m_enabled.put(e, true);
+                // m_enabled.put(e, true);
                 System.out.println("ON");
             } else {
                 widget.add(on(e), true);
                 widget.addDefault(off(e), false);
-                m_enabled.put(e, false);
+                // m_enabled.put(e, false);
                 System.out.println("OFF");
             }
-            widget.onChange(selected -> m_enabled.put(e, selected));
+            // widget.onChange(selected -> m_enabled.put(e, selected));
+            m_choosers.put(e, widget);
         }
         System.out.println("===============================================================");
     }
@@ -73,10 +76,11 @@ public class Experiments {
      * experiment twiddlers will have no effect later!
      */
     public boolean enabled(Experiment experiment) {
-        return m_override.getOrDefault(experiment, m_enabled.get(experiment));
+        // return m_override.getOrDefault(experiment, m_enabled.get(experiment));
+        return m_override.getOrDefault(experiment, m_choosers.get(experiment).getSelected());
     }
 
-    /////////////////////////////////
+    ///////////////////////////////
 
     private String on(Experiment e) {
         return e.name() + " ON";

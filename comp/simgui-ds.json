@@ -8,11 +8,11 @@
       "decKey": 562,
       "incKey": 550
     }, {}, {
+      "decKey": 546,
+      "incKey": 549
+    }, {
       "decKey": 568,
       "incKey": 564
-    }, {
-      "decKey": 549,
-      "incKey": 546
     }],
     "axisCount": 4,
     "buttonCount": 8,

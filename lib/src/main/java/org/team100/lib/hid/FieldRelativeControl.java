@@ -3,10 +3,8 @@ package org.team100.lib.hid;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-import org.team100.lib.geometry.GeometryUtil;
 import org.team100.lib.geometry.se2.VelocitySE2;
 import org.wpilib.driverstation.Alliance;
-import org.wpilib.framework.RobotBase;
 
 public class FieldRelativeControl {
 
@@ -20,10 +18,6 @@ public class FieldRelativeControl {
      */
     public static VelocitySE2 forAlliance(
             VelocitySE2 x, Supplier<Optional<Alliance>> s) {
-        if (RobotBase.isSimulation()) {
-            // The simulator control is different, leave it alone.
-            return x;
-        }
         Optional<Alliance> o = s.get();
         if (o.isEmpty()) {
             // Can't tell what to do, so do nothing.
@@ -44,7 +38,7 @@ public class FieldRelativeControl {
      * standing on the "other end".
      */
     private static VelocitySE2 flip(VelocitySE2 x) {
-        return new VelocitySE2(-x.x(), -x.y(), GeometryUtil.flip(x.theta()));
+        return new VelocitySE2(-x.x(), -x.y(), x.theta());
     }
 
 }

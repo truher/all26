@@ -41,5 +41,5 @@ class CameraFactory:
 
         except IndexError:
             # from app.camera.no_camera import NoCamera
-            raise Exception("we mad the cameras tak tom's advice :)")
+            raise Exception("we mad the cameras tak tom's advice :)")  # noqa: TRY002
             # return NoCamera()

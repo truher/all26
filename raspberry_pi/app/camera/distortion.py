@@ -69,13 +69,10 @@ class Distortion:
             case Identity.FLIPPED:
                 self._dist = np.array([0.0, 0.0, 0.0, 0.0])
             case Identity.DESKTOP:
-                self._dist = np.array([0.0, 0.0, 0.0, 0.0])  #
+                self._dist = np.array([0.0, 0.0, 0.0, 0.0])
             # TODO: clean up the entries below
             #
 
-            #
-            #
-            #
             case Identity.CLIMB_LEFT:
                 self._dist = np.array(
                     [-0.2944709861, 0.09625348382, 0.0002112286215, -0.0001536884092]

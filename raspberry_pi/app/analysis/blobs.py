@@ -147,12 +147,11 @@ class Blobs(ColorAnalysis):
             for (c, orig_cX, orig_cY, cA, range1), (undist_cX, undist_cY) in zip(
                 contour_info, undistorted_points
             ):
+                xprime: float = (undist_cX - self._width / 2) / self._mtx[0, 0]
+                yprime: float = (undist_cY - self._height / 2) / self._mtx[1, 1]
 
-                yNormalized: float = (self._height / 2 - undist_cY) / self._mtx[1, 1]
-                xNormalized: float = (self._width / 2 - undist_cX) / self._mtx[0, 0]
-
-                initial = np.array([1, 0, 0], dtype=np.float64)
-                final = np.array([1, xNormalized, yNormalized], dtype=np.float64)
+                initial = np.array([0, 0, 1], dtype=np.float64)
+                final = np.array([xprime, yprime, 1], dtype=np.float64)
                 rotation = Rotation3d(initial=initial, final=final)
 
                 targets.append(Target(int(servertime), rotation, range1))

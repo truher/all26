@@ -1,14 +1,12 @@
 # pylint: disable=E1101,W0212
 
 import unittest
-from wpimath.geometry import Transform3d, Translation3d, Rotation3d
 
-import numpy as np
 import cv2
+import numpy as np
 
-from app.camera.fake_camera import FakeCamera
-from app.config.identity import Identity
 from app.analysis.napa import Napa
+from app.camera.fake_camera import FakeCamera
 from app.network.fake_network import FakeNetwork
 
 
@@ -17,7 +15,6 @@ class NapaTest(unittest.TestCase):
     the right results on the network."""
 
     def test_big_sharp(self) -> None:
-        identity = Identity.UNKNOWN
         network = FakeNetwork()
         camera = FakeCamera("images/big_sharp.png")
         apriltags = Napa(network)
@@ -30,7 +27,6 @@ class NapaTest(unittest.TestCase):
 
     def test_big_sharp90(self) -> None:
         """This image is rotated."""
-        identity = Identity.UNKNOWN
         network = FakeNetwork()
         camera = FakeCamera("images/big_sharp90.png")
         apriltags = Napa(network)
@@ -43,7 +39,6 @@ class NapaTest(unittest.TestCase):
 
     def test_big_sharp_y(self) -> None:
         """This image uses the "perspective" transform in gimp."""
-        identity = Identity.UNKNOWN
         network = FakeNetwork()
         camera = FakeCamera("images/big_sharpY.png")
         apriltags = Napa(network)
@@ -55,7 +50,6 @@ class NapaTest(unittest.TestCase):
         self.assertAlmostEqual(815, b.y0, delta=1)
 
     def test_scale1(self) -> None:
-        identity = Identity.UNKNOWN
         network = FakeNetwork()
         camera = FakeCamera("images/scale1.png")
         apriltags = Napa(network)
@@ -67,7 +61,6 @@ class NapaTest(unittest.TestCase):
         self.assertAlmostEqual(679, b.y0, delta=1)
 
     def test_scale2(self) -> None:
-        identity = Identity.UNKNOWN
         network = FakeNetwork()
         camera = FakeCamera("images/scale2.png")
         apriltags = Napa(network)
@@ -79,7 +72,6 @@ class NapaTest(unittest.TestCase):
         self.assertAlmostEqual(610, b.y0, delta=1)
 
     def test_scale3(self) -> None:
-        identity = Identity.UNKNOWN
         network = FakeNetwork()
         camera = FakeCamera("images/scale3.pnm")
         apriltags = Napa(network)
@@ -91,7 +83,6 @@ class NapaTest(unittest.TestCase):
         self.assertAlmostEqual(578, b.y0, delta=1)
 
     def test_scale4(self) -> None:
-        identity = Identity.UNKNOWN
         network = FakeNetwork()
         camera = FakeCamera("images/scale4.pnm")
         apriltags = Napa(network)
@@ -105,7 +96,6 @@ class NapaTest(unittest.TestCase):
     def test_scale5(self) -> None:
         """It's kind of amazing that this one works.
         This does not work when quadDecimate is set to 4."""
-        identity = Identity.UNKNOWN
         network = FakeNetwork()
         camera = FakeCamera("images/scale5.pnm")
         apriltags = Napa(network)
@@ -118,7 +108,6 @@ class NapaTest(unittest.TestCase):
 
     def test_scale6(self) -> None:
         """This is too small."""
-        identity = Identity.UNKNOWN
         network = FakeNetwork()
         camera = FakeCamera("images/scale6.pnm")
         apriltags = Napa(network)
@@ -126,7 +115,6 @@ class NapaTest(unittest.TestCase):
         self.assertEqual(0, len(network.blips_with_corners))
 
     def test_one_tag_found(self) -> None:
-        identity = Identity.UNKNOWN
         network = FakeNetwork()
         camera = FakeCamera("images/tag_and_board.jpg", (1100, 620))
         apriltags = Napa(network)
@@ -138,7 +126,6 @@ class NapaTest(unittest.TestCase):
         self.assertAlmostEqual(496, b.y0, delta=1)
 
     def test_zero_tags_found(self) -> None:
-        identity = Identity.UNKNOWN
         network = FakeNetwork()
         # nothing in this image
         camera = FakeCamera("images/white_square.jpg")

@@ -1,8 +1,8 @@
 # pylint: disable=C0114,C0115,C0116,E0401,R0902
-from datetime import datetime
-from pprint import pprint
 import subprocess
 import time
+from datetime import datetime
+from pprint import pprint
 from typing import Any, override
 
 import numpy as np
@@ -69,7 +69,9 @@ class RealCamera(Camera):
         print(f"[{datetime.now()}] " + "*** CONFIG")
         pprint(config)
         self._camera_config: dict[str, Any] = self._get_config(  # type: ignore
-            config, identity, self._cam  # type: ignore
+            config,
+            identity,
+            self._cam,  # type: ignore
         )
         self._decoder: Decoder = config.decoder()
         self._timestamp: CaptureTimestamp = CaptureTimestamp(config)
@@ -168,12 +170,20 @@ class RealCamera(Camera):
         doesn't reset a wedged camera."""
         print(f"[{datetime.now()}] *** USB power cycle")
         try:
-          for hub in ("1", "2", "3", "4"):
-              subprocess.run(["/usr/sbin/uhubctl", "-l", hub, "-a", "off"],
-                             capture_output=True, timeout=10, check=False)
-          time.sleep(3)
-          for hub in ("1", "2", "3", "4"):
-              subprocess.run(["/usr/sbin/uhubctl", "-l", hub, "-a", "on"],
-                             capture_output=True, timeout=10, check=False)
+            for hub in ("1", "2", "3", "4"):
+                subprocess.run(
+                    ["/usr/sbin/uhubctl", "-l", hub, "-a", "off"],
+                    capture_output=True,
+                    timeout=10,
+                    check=False,
+                )
+            time.sleep(3)
+            for hub in ("1", "2", "3", "4"):
+                subprocess.run(
+                    ["/usr/sbin/uhubctl", "-l", hub, "-a", "on"],
+                    capture_output=True,
+                    timeout=10,
+                    check=False,
+                )
         except (OSError, subprocess.SubprocessError) as e:
-          print(f"[{datetime.now()}] *** USB power cycle failed: {e!r}")
+            print(f"[{datetime.now()}] *** USB power cycle failed: {e!r}")

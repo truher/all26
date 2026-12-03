@@ -1,7 +1,7 @@
 # type: ignore
 # pylint: disable=E1101,R1705
-import numpy as np
 import ncnn
+import numpy as np
 import torch
 
 

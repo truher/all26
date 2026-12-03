@@ -1,19 +1,19 @@
-import unittest
 import time
+import unittest
 from threading import Event, Thread
 
 import numpy as np
 
+from app.analysis.apriltags import AprilTags
+from app.analysis.blobs import Blobs
 from app.camera.camera_loop import CameraLoop
 from app.camera.camera_protocol import Camera
 from app.camera.fake_camera import FakeCamera
 from app.config.identity import Identity
 from app.dashboard.display_protocol import Display
 from app.dashboard.linux_display import LinuxDisplay
-from app.interpreter.interpreter_protocol import Interpreter
-from app.analysis.apriltags import AprilTags
-from app.analysis.blobs import Blobs
 from app.interpreter.dual_interpreter import DualInterpreter
+from app.interpreter.interpreter_protocol import Interpreter
 from app.network.network_protocol import Network
 from app.network.real_network import RealNetwork
 from app.util.timestamps import Timestamps
@@ -23,8 +23,7 @@ class SemiRealTest(unittest.TestCase):
     """Tests that actually run the whole thing for a long time,
     so you can see it working."""
 
-    # don't run this all the time, it takes too long.
-    @unittest.skip
+    @unittest.skip("this test takes too long")
     def test_end_to_end(self) -> None:
         """Use a fake image with a real network, and run
         for awhile, to test the listener part (in Java).
@@ -65,7 +64,7 @@ class SemiRealTest(unittest.TestCase):
         # looper.run will return when done, so wait for that.
         thread.join()
 
-    @unittest.skip
+    @unittest.skip("this test takes too long")
     def test_end_to_end_blob(self) -> None:
         """Use a fake image with a real network, and run
         for awhile, to test the listener part (in Java).
@@ -109,7 +108,7 @@ class SemiRealTest(unittest.TestCase):
         # looper.run will return when done, so wait for that.
         thread.join()
 
-    @unittest.skip
+    @unittest.skip("this test takes too long")
     def test_end_to_end_both(self) -> None:
         """Use a fake image with a real network, and run
         for awhile, to test the listener part (in Java).

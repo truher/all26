@@ -1,4 +1,5 @@
 import unittest
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -15,7 +16,7 @@ class DisplayTest(unittest.TestCase):
     def test_display(self) -> None:
         display: Display = FakeDisplay()
         img: NDArray[np.uint8] = np.zeros([100, 100], dtype=np.uint8)
-        DisplayUtil.text(img, "hi", (0, 0), 0) # type: ignore
+        DisplayUtil.text(img, "hi", (0, 0), 0)  # type: ignore
         display.put(img)
 
     def test_identity(self) -> None:

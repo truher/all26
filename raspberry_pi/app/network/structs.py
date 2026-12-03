@@ -70,7 +70,7 @@ class Target:
     timestamp: wpistruct.int64
     """server microseconds"""
     sight: Rotation3d
-    """camera-relative"""
+    """camera-relative; note this is now oriented so Z is the camera bore, not X"""
     range: float
     """the target's distance in meters"""
 

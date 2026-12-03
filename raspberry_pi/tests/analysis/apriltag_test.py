@@ -1,15 +1,14 @@
-from datetime import datetime
 # pylint: disable=E1101,W0212
-
 import unittest
-from wpimath.geometry import Transform3d, Translation3d, Rotation3d
+from datetime import datetime
 
-import numpy as np
 import cv2
+import numpy as np
+from wpimath.geometry import Rotation3d, Transform3d, Translation3d
 
+from app.analysis.apriltags import AprilTags
 from app.camera.fake_camera import FakeCamera
 from app.config.identity import Identity
-from app.analysis.apriltags import AprilTags
 from app.network.fake_network import FakeNetwork
 
 

@@ -1,7 +1,7 @@
-from datetime import datetime
 # pylint: disable=W0212
 import time
 import unittest
+from datetime import datetime
 
 import ntcore
 

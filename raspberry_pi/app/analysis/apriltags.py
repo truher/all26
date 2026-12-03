@@ -1,13 +1,12 @@
 # pylint: disable=C0114,E0401,E1101,R0903
 from datetime import datetime
-from typing import Any, override
+from typing import override
 
 import cv2
 import numpy as np
 from cv2.typing import MatLike
 from numpy.typing import NDArray
 from robotpy_apriltag import AprilTagDetection, AprilTagDetector, AprilTagPoseEstimator
-from wpimath.geometry._geometry import Transform3d
 
 from app.analysis.analysis_protocol import MonoAnalysis
 from app.camera.camera_protocol import Camera
@@ -72,36 +71,29 @@ class AprilTags(MonoAnalysis):
 
         blips: list[Blip] = []
         blips_with_corners: list[BlipWithCorners] = []
-        tag: AprilTagDetection
-        for tag in result:
-            if tag.getHamming() > 0:
+        for tag in (RobotPyTagDetection(x) for x in result):
+            if tag.hamming() > 0:
                 continue
 
             # Extract raw (x,y) corners from the tag.
-            raw_corners: tuple[
-                float, float, float, float, float, float, float, float
-            ] = RobotPyTagDetection.raw_corners(tag)
+            corners = tag.corners()
 
             # Undistort the corners.
-            undistorted_corners: tuple[
-                float, float, float, float, float, float, float, float
-            ] = AprilTags._undistorted_corners(self._mtx, self._dist, raw_corners)
+            undistorted_corners = AprilTags._undistorted_corners(
+                self._mtx, self._dist, corners
+            )
 
             # Redo the homography using the undistorted corners.
-            homography: tuple[Any, Any, Any, Any, Any, Any, Any, Any, Any] = (
-                AprilTags._homography(undistorted_corners)
-            )
+            homography = AprilTags._homography(undistorted_corners)
 
             # Estimate the pose.
-            pose: Transform3d = self._estimator.estimate(
-                homography, undistorted_corners
-            )
-            blips.append(Blip(int(servertime), tag.getId(), pose))
+            pose = self._estimator.estimate(homography, undistorted_corners)
+            blips.append(Blip(int(servertime), tag.id(), pose))
             blips_with_corners.append(
-                BlipWithCorners.make(int(servertime), tag.getId(), raw_corners, pose)
+                BlipWithCorners.make(int(servertime), tag.id(), corners, pose)
             )
             if img_display is not None:
-                DisplayUtil.tag(img_display, RobotPyTagDetection(tag), pose)
+                DisplayUtil.tag(img_display, tag, pose)
 
         self._blips.send(blips)
         self._blips_with_corners.send(blips_with_corners)
@@ -157,8 +149,6 @@ class AprilTags(MonoAnalysis):
                 tag_size, mtx[0, 0], mtx[1, 1], mtx[0, 2], mtx[1, 2]
             )
         )
-
-
 
     @staticmethod
     def _undistorted_corners(

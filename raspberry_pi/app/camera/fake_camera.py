@@ -1,7 +1,7 @@
 # pylint: disable=C0114,C0115,C0116,E0401,E1101,R0801,R0903,R1732
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, override
+from typing import override
 
 import cv2
 import numpy as np
@@ -20,7 +20,7 @@ class FakeCamera(Camera):
     def __init__(
         self,
         filename: str,
-        size: Optional[tuple[int, int]] = None,
+        size: tuple[int, int] | None = None,
         k1: float = 0.0,
     ) -> None:
         """

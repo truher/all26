@@ -1,10 +1,9 @@
 import unittest
-
 from threading import Event
 
 import ntcore
-
 from wpimath.geometry import Transform3d
+
 from app.config.identity import Identity
 from app.network.real_network import RealNetwork
 from app.network.structs import BlipWithCorners
@@ -34,7 +33,7 @@ class RealNetworkTest(unittest.TestCase):
         network = RealNetwork(Identity.UNKNOWN, done)
         sender = network.get_blip_with_corners_sender()
         sender.send(
-            [BlipWithCorners.make(0, 0, [0, 0, 1, 1, 2, 2, 3, 3], Transform3d())]
+            [BlipWithCorners.make(0, 0, (0, 0, 1, 1, 2, 2, 3, 3), Transform3d())]
         )
         blips = sub.get()
         self.assertEqual(1, len(blips))

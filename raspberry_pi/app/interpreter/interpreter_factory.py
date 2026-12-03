@@ -1,15 +1,13 @@
 # pylint: disable=C0114,C0115,C0116,E0401,E1101,R0903,R0911,R0913,R0917,W2301
 from datetime import datetime
 
-from app.analysis.apriltags import AprilTags
+from app.analysis.napa import Napa
 from app.camera.camera_protocol import Camera
 from app.config.identity import Identity
 from app.dashboard.display_protocol import Display
 from app.interpreter.dual_interpreter import DualInterpreter
 from app.interpreter.interpreter_protocol import Interpreter
 from app.interpreter.viewfinder import Viewfinder
-from app.analysis.napa import Napa
-#from app.interpreter.dual_interpreter import DualInterpreter
 from app.network.network_protocol import Network
 from app.util.timestamps import Timestamps
 

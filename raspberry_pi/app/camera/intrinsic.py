@@ -98,9 +98,6 @@ class Intrinsic:
             # TODO: clean up the entries below
             #
 
-            #
-            #
-            #
             case Identity.DEV:
                 self._mtx = np.array(
                     [

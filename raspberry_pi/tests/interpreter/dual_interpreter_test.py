@@ -1,4 +1,5 @@
 import unittest
+
 from app.analysis.fake_analysis import FakeColorAnalysis, FakeMonoAnalysis
 from app.camera.fake_camera import FakeCamera
 from app.dashboard.fake_display import FakeDisplay
@@ -8,7 +9,6 @@ from app.util.timestamps import Timestamps
 
 
 class DualInterpreterTest(unittest.TestCase):
-
     def test_basic(self) -> None:
         camera = FakeCamera("images/green_blob.jpg")
         display1 = FakeDisplay()

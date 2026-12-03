@@ -59,7 +59,7 @@ class StructArrayTest(unittest.TestCase):
         value: Datum = item.value[0]
         self.assertEqual(1, value.field0)
         self.assertEqual(2, value.field1)
-        value: Datum = item.value[1]
+        value = item.value[1]
         self.assertEqual(3, value.field0)
         self.assertEqual(4, value.field1)
 
@@ -110,6 +110,6 @@ class StructArrayTest(unittest.TestCase):
         value: Datum = wpistruct.unpack(Datum, raw_item_array[0])
         self.assertEqual(1, value.field0)
         self.assertEqual(2, value.field1)
-        value: Datum = wpistruct.unpack(Datum, raw_item_array[1])
+        value = wpistruct.unpack(Datum, raw_item_array[1])
         self.assertEqual(3, value.field0)
         self.assertEqual(4, value.field1)

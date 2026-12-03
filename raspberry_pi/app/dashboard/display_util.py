@@ -2,14 +2,19 @@
 
 import cv2
 from cv2.typing import MatLike
-from app.util.detections_protocol import AprilTagDetection
 from wpimath.geometry import Transform3d
+
+from app.util.tag_detection_protocol import TagDetection
 
 FONT = cv2.FONT_HERSHEY_PLAIN
 SCALE = 3
 THICKNESS = 1
 BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
+
+
+def pt(x: tuple[float, float]) -> tuple[int, int]:
+    return (int(x[0]), int(x[1]))
 
 
 class DisplayUtil:
@@ -38,7 +43,7 @@ class DisplayUtil:
         cv2.putText(image, msg, (x, y), FONT, SCALE, WHITE, THICKNESS)
 
     @staticmethod
-    def tag(image: MatLike, tag: AprilTagDetection, pose: Transform3d) -> None:
+    def tag(image: MatLike, tag: TagDetection, pose: Transform3d) -> None:
         """Draw the tag outline, and annotate its pose.
 
         :image: to draw on
@@ -46,16 +51,16 @@ class DisplayUtil:
         :pose: of the tag, to print, transformed to x-forward (!)"""
         for i in range(4):
             j = (i + 1) % 4
-            point1 = (int(tag.get_corner(i).x), int(tag.get_corner(i).y))
-            point2 = (int(tag.get_corner(j).x), int(tag.get_corner(j).y))
-            cv2.line(image, point1, point2, WHITE, 2)
-        c_x, c_y = (int(tag.get_center().x), int(tag.get_center().y))
-        cv2.circle(image, (c_x, c_y), 10, WHITE, -1)
+            pt1 = pt(tag.corner(i))
+            pt2 = pt(tag.corner(j))
+            cv2.line(image, pt1, pt2, WHITE, 2)
+        center = pt(tag.center())
+        cv2.circle(image, center, 10, WHITE, -1)
         t = pose.translation()
-        DisplayUtil.text(image, f"X: {t.z:5.2f}", (c_x, c_y), 0)
-        DisplayUtil.text(image, f"Y: {-t.x:5.2f}", (c_x, c_y), 1)
-        DisplayUtil.text(image, f"Z: {-t.y:5.2f}", (c_x, c_y), 2)
-        DisplayUtil.text(image, f"ID: {tag.get_id()}", (c_x, c_y), 3)
+        DisplayUtil.text(image, f"X: {t.z:5.2f}", center, 0)
+        DisplayUtil.text(image, f"Y: {-t.x:5.2f}", center, 1)
+        DisplayUtil.text(image, f"Z: {-t.y:5.2f}", center, 2)
+        DisplayUtil.text(image, f"ID: {tag.id()}", center, 3)
 
     @staticmethod
     def rectangle(

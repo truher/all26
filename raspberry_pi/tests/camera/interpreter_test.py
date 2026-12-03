@@ -2,11 +2,10 @@ import unittest
 
 from app.camera.camera_protocol import Camera
 from app.camera.fake_camera import FakeCamera
-
-from app.interpreter.interpreter_factory import InterpreterFactory
 from app.config.identity import Identity
 from app.dashboard.display_protocol import Display
 from app.dashboard.fake_display import FakeDisplay
+from app.interpreter.interpreter_factory import InterpreterFactory
 from app.interpreter.interpreter_protocol import Interpreter
 from app.network.fake_network import FakeNetwork
 from app.network.network_protocol import Network

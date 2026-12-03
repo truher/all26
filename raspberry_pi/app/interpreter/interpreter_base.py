@@ -42,7 +42,7 @@ class InterpreterBase(Interpreter):
                 raw_temp: int = int(f.read().strip())
                 temp_c: float = raw_temp / 1000
                 self._temp.send(temp_c)
-        except IOError:
+        except OSError:
             # This file does not exist (e.g. on Windows etc)
             pass
 

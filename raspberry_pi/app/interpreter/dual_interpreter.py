@@ -88,15 +88,13 @@ class DualInterpreter(InterpreterBase):
                 # Show the undistorted image only if requested.
                 self._display2.put(cv2.undistort(img_display, self._mtx, self._dist))
 
-            if img_mono is not None:
-                if self._analyzer_mono:
-                    self._analyzer_mono.analyze_mono(img_mono, img_display, servertime)
+            if img_mono is not None and self._analyzer_mono:
+                self._analyzer_mono.analyze_mono(img_mono, img_display, servertime)
 
-            if img_bgr is not None:
-                if self._analyzer_color:
-                    self._analyzer_color.analyze_color(
-                        img_bgr, img_display, servertime, 800
-                    )
+            if img_bgr is not None and self._analyzer_color:
+                self._analyzer_color.analyze_color(
+                    img_bgr, img_display, servertime, 800
+                )
 
             # Send camera FPS to network.
             fps: float = req.fps()
@@ -109,7 +107,9 @@ class DualInterpreter(InterpreterBase):
             # Do the drawing after the NT payload is written to minimize latency.
             # This is not particularly fast or important for prod.
             DisplayUtil.text(img_display, f"FPS {fps:2.0f}", (5, 5), 0)
-            DisplayUtil.text(img_display, f"delay (ms) {delay_us/1000:2.0f}", (5, 5), 1)
+            DisplayUtil.text(
+                img_display, f"delay (ms) {delay_us / 1000:2.0f}", (5, 5), 1
+            )
             self._display1.put(img_display)
 
     def _images(

@@ -9,11 +9,11 @@ github.com/egeakman/mjpeg-streamer
 """
 
 import asyncio
+import sys
 import threading
 import time
 from collections import deque
 from datetime import datetime
-from typing import List, Optional, Tuple, Union
 
 import aiohttp  # type: ignore
 import cv2
@@ -26,7 +26,7 @@ class Stream:
     def __init__(
         self,
         name: str,
-        size: Optional[Tuple[int, int]] = None,
+        size: tuple[int, int] | None = None,
         quality: int = 50,
         fps: int = 30,
     ) -> None:
@@ -91,7 +91,8 @@ class _StreamHandler:
             frame = await self._stream.get_frame_processed()
             with MultipartWriter("image/jpeg", boundary="image-boundary") as mpwriter:
                 mpwriter.append(
-                    frame.tobytes(), {"Content-Type": "image/jpeg"}  # type: ignore
+                    frame.tobytes(),
+                    {"Content-Type": "image/jpeg"},  # type: ignore
                 )
                 try:
                     await mpwriter.write(response, close_boundary=False)
@@ -101,11 +102,11 @@ class _StreamHandler:
 
 
 class MjpegServer:
-    def __init__(self, host: Union[str, int] = "localhost", port: int = 8080) -> None:
+    def __init__(self, host: str | int = "localhost", port: int = 8080) -> None:
         if isinstance(host, str) and host != "0.0.0.0":
             self._host = [host]
         else:
-            exit("blarg")
+            sys.exit("blarg")
         # elif isinstance(host, list):
         #     if "0.0.0.0" in host:
         #         host.remove("0.0.0.0")
@@ -124,7 +125,7 @@ class MjpegServer:
         self._port = port
         self._app = web.Application()
         self._app.is_running = False
-        self._cap_routes: List[str,] = []
+        self._cap_routes: list[str,] = []
 
     def is_running(self) -> bool:
         return self._app.is_running  # type: ignore

@@ -24,6 +24,11 @@ import org.wpilib.math.util.Nat;
  * cause was, so, just call it 5% error. :-(
  */
 public class OdometryNoise {
+    /**
+     * Override uncertainty with a very high number,
+     * to force the pose estimator to ignore odometry
+     */
+    public static boolean DISORIENT = false;
 
     public static IsotropicNoiseSE2 get(Twist2d twist) {
         double odometryDistanceM = Metrics.translationalNorm(twist);
@@ -159,6 +164,8 @@ public class OdometryNoise {
      * https://docs.google.com/spreadsheets/d/1DmHL1UDd6vngmr-5_9fNHg2xLC4TEVWTN2nHZBOnje0/edit?gid=995645441#gid=995645441
      */
     static double cartesian(double distanceM) {
+        if (DISORIENT)
+            return 1;
         double norm = Math.abs(distanceM);
         // We kinda measured 5% error in the best (slow) case, in 2024.
         double lowSpeedError = 0.05;
@@ -175,6 +182,8 @@ public class OdometryNoise {
      * Maybe just add them, 1 meter == 1 radian.
      */
     private static double rotation(double distanceM, double rotationRad) {
+        if (DISORIENT)
+            return 1;
         double norm = Math.abs(distanceM) + Math.abs(rotationRad);
         // We kinda measured 5% error in the best (slow) case.
         // I boosted this to help rely more on the gyro

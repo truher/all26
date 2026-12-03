@@ -30,6 +30,11 @@ import gtsam.shared_ptr;
 import gtsam.noiseModel.Diagonal;
 
 public class Odometry {
+    /**
+     * Override uncertainty with a very high number,
+     * to force the pose estimator to ignore odometry
+     */
+    public static boolean DISORIENT = false;
     private final SwerveDriveKinematics100 m_kinematics;
 
     /**
@@ -81,6 +86,8 @@ public class Odometry {
 
     /** Speed-dependent noise. */
     private static double noise(double distance) {
+        if (DISORIENT)
+            return 1;
         if (Experiments.INSTANCE.enabled(Experiment.IgnoreOdometry)) {
             // very high noise is like ignoring the signal.
             return 1;

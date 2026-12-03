@@ -3,15 +3,20 @@ package org.team100.frc2026.robot;
 import static org.team100.lib.util.TriggerUtil.onTrue;
 import static org.team100.lib.util.TriggerUtil.whileTrue;
 import static org.wpilib.command2.Commands.parallel;
+import static org.wpilib.command2.Commands.sequence;
+import static org.wpilib.command2.Commands.waitSeconds;
 
 import org.team100.lib.controller.r1.AzimuthController;
 import org.team100.lib.controller.r1.FeedbackR1;
 import org.team100.lib.controller.r1.FullStateFeedback;
 import org.team100.lib.hid.DriverXboxControl;
+import org.team100.lib.localization.gtsam.Odometry;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.subsystems.swerve.commands.manual.DriveFieldRelative;
 import org.team100.lib.subsystems.swerve.commands.manual.DriveMovingTargetLock;
 import org.team100.lib.subsystems.swerve.kinodynamics.limiter.SwerveLimiter;
+import org.team100.lib.uncertainty.OdometryNoise;
+import org.wpilib.command2.Commands;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.system.RobotController;
 
@@ -66,10 +71,23 @@ public class Binder {
         ///
         /// both together: warp to the origin. FOR TESTING ONLY.
 
-        onTrue(m_driver::back, machinery.zeroRotation());
-        // onTrue(m_driver::start, machinery.disorient());
+        onTrue(m_driver::back,
+                machinery.zeroRotation().ignoringDisable(true));
+        onTrue(m_driver::start,
+                sequence(
+                        Commands.runOnce(() -> {
+                            OdometryNoise.DISORIENT = true;
+                            Odometry.DISORIENT = true;
+                        }),
+                        machinery.disorient(),
+                        waitSeconds(1),
+                        Commands.runOnce(() -> {
+                            OdometryNoise.DISORIENT = false;
+                            Odometry.DISORIENT = false;
+                        })).ignoringDisable(true));
         /// onTrue(m_driver::start, machinery.m_intakeExtend.());
-        onTrue(() -> m_driver.start() && m_driver.back(), machinery.zeroPose());
+        onTrue(() -> m_driver.start() && m_driver.back(),
+                machinery.zeroPose().ignoringDisable(true));
 
         ////////////////////////////////////////////////////
         ///

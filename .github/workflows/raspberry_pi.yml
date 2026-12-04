@@ -33,6 +33,7 @@ jobs:
       - run: pip install ncnn
       - run: pip install pnnx==20260526
       - run: pip install napa-vision
+      - run: pip install linuxpy
         
       - run: pytest -vv -rA --full-trace tests/analysis
         if: ${{ always() }}

@@ -119,7 +119,7 @@ public class Machinery {
                 Takt.get(),
                 gyro::getYawNWU,
                 swerveLocal::positions,
-                tagReader::read,
+                tagReader,
                 odometryEstimate,
                 visionEstimate);
         m_drive = new SwerveDriveSubsystem(

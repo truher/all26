@@ -1,16 +1,12 @@
 # pylint: disable=C0114,C0115,C0116,E0401,R0801
 from typing import Any, Protocol
 
-from picamera2 import libcamera  # type: ignore
-
 from app.config.identity import Identity
 from app.decoder.decoder_protocol import Decoder
 
 
 class Config(Protocol):
-    """Interface for camera config, with some defaults.
-    Mostly corresponds to the arguments for
-    Picamera2.create_still_configuration()."""
+    """Interface for camera config, with some defaults."""
 
     def decoder(self) -> Decoder:
         """Decoder for the format of this config."""
@@ -43,24 +39,17 @@ class Config(Protocol):
         """Encoding format and size."""
         ...
 
-    def transform(self, identity: Identity) -> libcamera.Transform:  # type: ignore
-        """Flip for upside-down cameras.
-        See libcamera/src/libcamera/transform.cpp."""
+    def flip(self, identity: Identity) -> bool:  # type: ignore
+        """Flip for upside-down cameras."""
+        # TODO: move this config somewhere else
         match identity:
             case Identity.FLIPPED | Identity.CLIMB_RIGHT:
-                return libcamera.Transform(  # type: ignore
-                    rotation=0,
-                    hflip=True,
-                    vflip=True,
-                    transpose=False,
-                )
+                return True
             case _:
-                return libcamera.Transform()  # type: ignore
+                return False
 
     def controls(self) -> dict[str, Any]:
-        """Gain, exposure, etc.
-        See Picamera2.camera_controls for available controls
-        for each camera type."""
+        """Gain, exposure, etc."""
         ...
 
     def ok(self, conf: dict[str, Any], cam: dict[str, Any]) -> bool:

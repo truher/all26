@@ -14,7 +14,7 @@ class CameraFactory:
         print(f"[{datetime.now()}] " + "*** CameraFactory for identity:", identity)
         try:
             # ImportError if we're not running on a Raspberry Pi.
-            from app.camera.real_camera import RealCamera
+            from app.camera.picamera2_camera import Picamera2Camera
 
             # IndexError if no camera is attached.
             print(
@@ -22,7 +22,7 @@ class CameraFactory:
                 file=stderr,
                 flush=True,
             )
-            return RealCamera(identity)
+            return Picamera2Camera(identity)
 
         except ImportError:
             from app.camera.fake_camera import FakeCamera

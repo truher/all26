@@ -52,13 +52,13 @@ class Napa(MonoAnalysis):
             if tag.hamming() > 0:
                 continue
 
-            # Extract raw (x,y) corners from the tag.
-            raw_corners = tag.corners()
+            center = tag.center()
+            corners = tag.corners()
 
             # Send dummy pose data
             blips_with_corners.append(
                 BlipWithCorners.make(
-                    int(servertime), tag.id(), raw_corners, ZERO_POSE
+                    int(servertime), tag.id(), center, corners, ZERO_POSE
                 )
             )
             if img_display is not None:

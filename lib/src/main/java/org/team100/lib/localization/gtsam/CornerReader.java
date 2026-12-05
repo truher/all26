@@ -26,7 +26,7 @@ public class CornerReader implements CornerSource {
     }
 
     @Override
-    public List<Corners> read() {
+    public List<Correspondence> read() {
         return m_filter.filter(readAll());
     }
 
@@ -35,11 +35,11 @@ public class CornerReader implements CornerSource {
         m_reader.truncate();
     }
 
-    public List<Corners> readAll() {
+    public List<Correspondence> readAll() {
         List<CameraReader.Record<BlipWithCorners>> records = m_reader.getRecords();
         if (DEBUG)
             System.out.printf("#### CornerReader.readAll() records %d\n", records.size());
-        List<Corners> measurements = new ArrayList<>();
+        List<Correspondence> measurements = new ArrayList<>();
         for (CameraReader.Record<BlipWithCorners> record : records) {
             measurements.addAll(m_translator.convert(record.camera(), record.values()));
         }

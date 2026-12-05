@@ -11,9 +11,9 @@ public class CornerFilter {
     public CornerFilter() {
     }
 
-    public List<Corners> filter(List<Corners> measurements) {
-        List<Corners> filtered = new ArrayList<>();
-        for (Corners m : measurements) {
+    public List<Correspondence> filter(List<Correspondence> measurements) {
+        List<Correspondence> filtered = new ArrayList<>();
+        for (Correspondence m : measurements) {
             if (Experiments.INSTANCE.enabled(Experiment.IgnoreVision)) {
                 continue;
             }

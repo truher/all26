@@ -49,13 +49,13 @@ public class Vision {
      */
     static Collection<Long> vision(
             Values m_result,
-            List<Corners> corners,
+            List<Correspondence> corners,
             NonlinearFactorGraph newFactors,
             Values newValues,
             KeyTimestampMap newTimestamps) {
         // Accumulate unique timestamps since they can be repeated.
         Set<Long> timestamps = new TreeSet<>();
-        for (Corners corner : corners) {
+        for (Correspondence corner : corners) {
             projection(corner, newFactors, newValues, newTimestamps);
             timestamps.add((long) (corner.timestamp * 1e6));
         }
@@ -64,7 +64,7 @@ public class Vision {
 
     /** Add a planar projection factor for this measurement */
     private static void projection(
-            Corners corner,
+            Correspondence corner,
             NonlinearFactorGraph newFactors,
             Values newValues,
             KeyTimestampMap newTimestamps) {

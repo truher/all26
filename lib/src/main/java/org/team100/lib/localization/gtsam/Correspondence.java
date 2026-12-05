@@ -6,7 +6,11 @@ import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Translation3d;
 
-public class Corners {
+/**
+ * Describes the correspondence between a 3d world-relative landmark and a 2d
+ * camera-pixel measurement.
+ */
+public class Correspondence {
     public final double timestamp;
     public final Translation3d landmark;
     public final Translation2d measurement;
@@ -22,7 +26,8 @@ public class Corners {
      * @param intrinsic
      * @param distortion
      */
-    public Corners(double timestamp,
+    public Correspondence(
+            double timestamp,
             Translation3d landmark,
             Translation2d measurement,
             Transform3d offset,

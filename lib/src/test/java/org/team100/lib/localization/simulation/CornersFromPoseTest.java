@@ -51,10 +51,9 @@ public class CornersFromPoseTest {
         // for now fake the camera pose
         Transform3d tagPose = new Transform3d(0, 0, 1,
                 new Rotation3d(0, 0, -1).rotateBy(Offset.TAG));
-        double[] pts = c.corners(
-                camera,
-                new Pose3d().plus(Offset.get(camera).offset()),
-                new FieldTag100(0, new Pose3d().plus(Offset.get(camera).offset()).plus(tagPose)));
+        Pose3d cameraPose = new Pose3d().plus(Offset.get(camera).offset());
+        FieldTag100 tag = new FieldTag100(0, new Pose3d().plus(Offset.get(camera).offset()).plus(tagPose));
+        double[] pts = c.corners(camera, cameraPose, tag);
         if (DEBUG)
             System.out.println(Arrays.toString(pts));
         assertArrayEquals(new double[] {
@@ -62,6 +61,8 @@ public class CornersFromPoseTest {
                 594, 632,
                 594, 467,
                 511, 477 }, pts, 1.0);
+        double[] ctr = c.center(camera, cameraPose, tag);
+        assertArrayEquals(new double[] { 550, 550 }, ctr, 1.0);
     }
 
     @Test

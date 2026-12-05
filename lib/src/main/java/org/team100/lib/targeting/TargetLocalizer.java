@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.team100.lib.targeting.network.Target;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
@@ -34,13 +35,13 @@ public class TargetLocalizer {
     public static List<Translation2d> cameraRotsToFieldRelativeArray(
             Pose2d robotPose,
             Transform3d cameraInRobotCoordinates,
-            Rotation3d[] sights) {
+            Target[] sights) {
         if (DEBUG) {
             System.out.print("cameraRotsToFieldRelativeArray\n");
         }
 
         ArrayList<Translation2d> Tnotes = new ArrayList<>();
-        for (Rotation3d sight : sights) {
+        for (Target sight : sights) {
             if (DEBUG) {
                 System.out.printf("rotation %s\n", sight);
             }
@@ -58,7 +59,7 @@ public class TargetLocalizer {
     public static Optional<Translation2d> cameraRotToFieldRelative(
             Pose2d robotPose,
             Transform3d cameraInRobotCoordinates,
-            Rotation3d sight) {
+            Target sight) {
         if (DEBUG) {
             System.out.print("cameraRotToFieldRelative\n");
             System.out.printf("cameraInRobotCoordinates %s\n", cameraInRobotCoordinates);
@@ -95,7 +96,7 @@ public class TargetLocalizer {
      */
     public static Optional<Translation2d> sightToRobotRelative(
             Transform3d cameraInRobotCoordinates,
-            Rotation3d sight) {
+            Target sight) {
         Transform3d robotToTarget = sightInRobotCoords(cameraInRobotCoordinates, sight);
         if (DEBUG)
             System.out.printf("robotToTarget %s\n", robotToTarget);
@@ -108,14 +109,14 @@ public class TargetLocalizer {
      */
     public static Transform3d sightInRobotCoords(
             Transform3d cameraInRobotCoordinates,
-            Rotation3d sight) {
+            Target sight) {
         // the camera offset is z-bore, and the sight is z-bore, but we want the
         // robot-relative sight to be x-bore, so we can compare it to the robot zero.
         if (DEBUG) {
             System.out.printf("cameraInRobot %s\n", cameraInRobotCoordinates);
             System.out.printf("sight %s\n", sight);
         }
-        Transform3d sightTransform = new Transform3d(0, 0, 0, sight);
+        Transform3d sightTransform = new Transform3d(0, 0, 0, sight.sight());
         return cameraInRobotCoordinates.plus(sightTransform).plus(FIX);
     }
 

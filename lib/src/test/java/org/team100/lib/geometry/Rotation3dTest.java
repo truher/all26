@@ -23,6 +23,22 @@ public class Rotation3dTest {
         return new Rotation3d(a.getQuaternion().plus(dq.times(t).exp()));
     }
 
+    /**
+     * The projection of Rotation3d into Rotation2d can be confusing, because it's
+     * not a continuous function. If the pitch is not 90 degrees, then the
+     * projection is the yaw. If the pitch is 90 degrees, then the projection is the
+     * roll.
+     */
+    @Test
+    void testProjection() {
+        for (double i = 0; i < 3; i += 0.1) {
+            Rotation3d a = new Rotation3d(1, i, 2);
+            System.out.printf("%f %f\n", i, a.getZ());
+        }
+        Rotation3d a = new Rotation3d(1, Math.PI / 2, 2);
+        System.out.printf("%f\n", a.getZ());
+    }
+
     @Test
     void testQuaternion() {
         Rotation3d a = new Rotation3d(1, 0, 0);

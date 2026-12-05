@@ -138,7 +138,7 @@ class NapaTest(unittest.TestCase):
         """This is just to see what it's doing."""
         height = 3
         width = 5
-        grid_y, grid_x = np.indices((height, width), dtype=np.float32)
+        grid_y, grid_x = np.indices((height, width), dtype=np.float32) # type: ignore
         print("grid_y", grid_y)
         print("grid_x", grid_x)
         flat_grid = np.stack([grid_x.ravel(), grid_y.ravel()], axis=-1).reshape(

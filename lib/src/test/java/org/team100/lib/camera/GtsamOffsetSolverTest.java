@@ -24,7 +24,7 @@ public class GtsamOffsetSolverTest {
         // cx = cy = 550.
         Camera camera = Camera.SIM0;
         List<BlipWithCorners> blips = List.of(
-                new BlipWithCorners(0, 0, 500, 600, 600, 600, 600, 500, 500, 500, null));
+                new BlipWithCorners(0, 0, 550, 550, 500, 600, 600, 600, 600, 500, 500, 500, null));
         GtsamOffsetSolver.Result rr = solver.solve(camera, blips);
         assertEquals(4, rr.n());
         assertEquals(5e-6, rr.rmse(), 1e-6);

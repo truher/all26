@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.team100.lib.camera.Offset;
 import org.team100.lib.targeting.TargetLocalizer;
+import org.team100.lib.targeting.network.Target;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
@@ -29,19 +30,19 @@ class SimulatedObjectDetectorTest {
 
         // goal is straight ahead, same as height, so should be on-bore
         Translation2d[] notes = { new Translation2d(1, 0) };
-        List<Rotation3d> sights = SimulatedObjectDetector.getRotations(
+        List<Target> sights = SimulatedObjectDetector.getRotations(
                 robotPose, cameraInRobotCoordinates, notes);
 
         assertEquals(1, sights.size());
         // on-bore
-        assertEquals(0, sights.get(0).getX(), DELTA);
-        assertEquals(0, sights.get(0).getY(), DELTA);
-        assertEquals(0, sights.get(0).getZ(), DELTA);
+        assertEquals(0, sights.get(0).sight().getX(), DELTA);
+        assertEquals(0, sights.get(0).sight().getY(), DELTA);
+        assertEquals(0, sights.get(0).sight().getZ(), DELTA);
 
         List<Translation2d> targets = TargetLocalizer.cameraRotsToFieldRelativeArray(
                 robotPose,
                 cameraInRobotCoordinates,
-                sights.toArray(new Rotation3d[0]));
+                sights.toArray(Target[]::new));
         assertEquals(1, targets.size());
         // we should get back the goal
         assertEquals(1, targets.get(0).getX(), DELTA);
@@ -60,19 +61,19 @@ class SimulatedObjectDetectorTest {
         // goal is straight ahead, 2x further than height, so ~26 degrees down
         Translation2d[] notes = { new Translation2d(2, 0) };
 
-        List<Rotation3d> sights = SimulatedObjectDetector.getRotations(
+        List<Target> sights = SimulatedObjectDetector.getRotations(
                 robotPose, cameraInRobotCoordinates, notes);
 
         assertEquals(1, sights.size());
         // pitch is around the camera x axis
-        assertEquals(-0.463, sights.get(0).getX(), DELTA);
-        assertEquals(0, sights.get(0).getY(), DELTA);
-        assertEquals(0, sights.get(0).getZ(), DELTA);
+        assertEquals(-0.463, sights.get(0).sight().getX(), DELTA);
+        assertEquals(0, sights.get(0).sight().getY(), DELTA);
+        assertEquals(0, sights.get(0).sight().getZ(), DELTA);
 
         List<Translation2d> targets = TargetLocalizer.cameraRotsToFieldRelativeArray(
                 robotPose,
                 cameraInRobotCoordinates,
-                sights.toArray(new Rotation3d[0]));
+                sights.toArray(Target[]::new));
         assertEquals(1, targets.size());
         // we should get back the goal
         assertEquals(2, targets.get(0).getX(), DELTA);
@@ -90,18 +91,18 @@ class SimulatedObjectDetectorTest {
 
         // note is to the left, 2x further than height, so ~26 degrees
         Translation2d[] notes = { new Translation2d(2, 1) };
-        List<Rotation3d> sights = SimulatedObjectDetector.getRotations(
+        List<Target> sights = SimulatedObjectDetector.getRotations(
                 robotPose, cameraInRobotCoordinates, notes);
 
         assertEquals(1, sights.size());
-        assertEquals(-0.463, sights.get(0).getX(), DELTA);
-        assertEquals(-0.420, sights.get(0).getY(), DELTA);
-        assertEquals(0.101, sights.get(0).getZ(), DELTA);
+        assertEquals(-0.463, sights.get(0).sight().getX(), DELTA);
+        assertEquals(-0.420, sights.get(0).sight().getY(), DELTA);
+        assertEquals(0.101, sights.get(0).sight().getZ(), DELTA);
 
         List<Translation2d> targets = TargetLocalizer.cameraRotsToFieldRelativeArray(
                 robotPose,
                 cameraInRobotCoordinates,
-                sights.toArray(new Rotation3d[0]));
+                sights.toArray(Target[]::new));
         assertEquals(1, targets.size());
         // we should get back the goal
         assertEquals(2, targets.get(0).getX(), DELTA);
@@ -118,19 +119,19 @@ class SimulatedObjectDetectorTest {
         Pose2d robotPose = new Pose2d();
 
         Translation2d[] notes = { new Translation2d(0, 2) };
-        List<Rotation3d> sights = SimulatedObjectDetector.getRotations(
+        List<Target> sights = SimulatedObjectDetector.getRotations(
                 robotPose, cameraInRobotCoordinates, notes);
 
         assertEquals(1, sights.size());
         // camera should see target straight ahead
-        assertEquals(-0.463, sights.get(0).getX(), DELTA);
-        assertEquals(0, sights.get(0).getY(), DELTA);
-        assertEquals(0, sights.get(0).getZ(), DELTA);
+        assertEquals(-0.463, sights.get(0).sight().getX(), DELTA);
+        assertEquals(0, sights.get(0).sight().getY(), DELTA);
+        assertEquals(0, sights.get(0).sight().getZ(), DELTA);
 
         List<Translation2d> targets = TargetLocalizer.cameraRotsToFieldRelativeArray(
                 robotPose,
                 cameraInRobotCoordinates,
-                sights.toArray(new Rotation3d[0]));
+                sights.toArray(Target[]::new));
         assertEquals(1, targets.size());
         // we should get back the goal
         assertEquals(0, targets.get(0).getX(), DELTA);
@@ -208,13 +209,12 @@ class SimulatedObjectDetectorTest {
         assertEquals(-Math.PI / 2, noteInCameraCoordinates.getRotation().getY(), DELTA);
         assertEquals(Math.PI / 2, noteInCameraCoordinates.getRotation().getZ(), DELTA);
 
-        Optional<Rotation3d> rotInCamera = SimulatedObjectDetector.getRotInCamera(
+        Optional<Target> rotInCamera = SimulatedObjectDetector.getRotInCamera(
                 robotPose, cameraInRobotCoordinates, note);
 
-        assertEquals(-0.785, rotInCamera.get().getX(), DELTA);
-        assertEquals(0, rotInCamera.get().getY(), DELTA);
-        // dead ahead
-        assertEquals(0, rotInCamera.get().getZ(), DELTA);
+        assertEquals(-0.785, rotInCamera.get().sight().getX(), DELTA);
+        assertEquals(0, rotInCamera.get().sight().getY(), DELTA);
+        assertEquals(0, rotInCamera.get().sight().getZ(), DELTA);
 
         // do we get back the original pose?
 
@@ -252,12 +252,12 @@ class SimulatedObjectDetectorTest {
         assertEquals(-Math.PI / 2, noteInCameraCoordinates.getRotation().getY(), DELTA);
         assertEquals(Math.PI / 2, noteInCameraCoordinates.getRotation().getZ(), DELTA);
 
-        Optional<Rotation3d> rotInCamera = SimulatedObjectDetector.getRotInCamera(
+        Optional<Target> rotInCamera = SimulatedObjectDetector.getRotInCamera(
                 robotPose, cameraInRobotCoordinates, note);
 
-        assertEquals(-0.463, rotInCamera.get().getX(), DELTA);
-        assertEquals(0, rotInCamera.get().getY(), DELTA);
-        assertEquals(0, rotInCamera.get().getZ(), DELTA);
+        assertEquals(-0.463, rotInCamera.get().sight().getX(), DELTA);
+        assertEquals(0, rotInCamera.get().sight().getY(), DELTA);
+        assertEquals(0, rotInCamera.get().sight().getZ(), DELTA);
 
         // do we get back the original pose?
 
@@ -330,12 +330,12 @@ class SimulatedObjectDetectorTest {
 
         Translation2d note = new Translation2d(0, 2);
 
-        Optional<Rotation3d> rotInCamera = SimulatedObjectDetector.getRotInCamera(
+        Optional<Target> rotInCamera = SimulatedObjectDetector.getRotInCamera(
                 robotPose, cameraInRobotCoordinates, note);
 
-        assertEquals(0.321, rotInCamera.get().getX(), DELTA);
-        assertEquals(0, rotInCamera.get().getY(), DELTA);
-        assertEquals(0, rotInCamera.get().getZ(), DELTA);
+        assertEquals(0.321, rotInCamera.get().sight().getX(), DELTA);
+        assertEquals(0, rotInCamera.get().sight().getY(), DELTA);
+        assertEquals(0, rotInCamera.get().sight().getZ(), DELTA);
 
         // do we get back the original pose?
 
@@ -360,15 +360,15 @@ class SimulatedObjectDetectorTest {
 
         Translation2d note = new Translation2d(0, 1);
 
-        Optional<Rotation3d> rotInCamera = SimulatedObjectDetector.getRotInCamera(
+        Optional<Target> rotInCamera = SimulatedObjectDetector.getRotInCamera(
                 robotPose, cameraInRobotCoordinates, note);
 
         // roll is irrelevant anyway
-        assertEquals(0, rotInCamera.get().getX(), DELTA);
+        assertEquals(0, rotInCamera.get().sight().getX(), DELTA);
         // on bore
-        assertEquals(0, rotInCamera.get().getY(), DELTA);
+        assertEquals(0, rotInCamera.get().sight().getY(), DELTA);
         // dead ahead
-        assertEquals(0, rotInCamera.get().getZ(), DELTA);
+        assertEquals(0, rotInCamera.get().sight().getZ(), DELTA);
 
         // do we get back the original pose?
 

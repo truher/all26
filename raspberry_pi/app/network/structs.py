@@ -21,12 +21,18 @@ class Blip:
 @wpistruct.make_wpistruct  # type: ignore
 @dataclasses.dataclass
 class BlipWithCorners:
-    """AprilTag pose with corner pixels (x,y)"""
+    """AprilTag pose with corner pixels (x,y)
+    
+    This must match BlipWithCorners.java."""
 
     timestamp: wpistruct.int64
     """Server time in microseconds."""
     id: wpistruct.int32
     """Apriltag id number."""
+    cx: float
+    """Center x."""
+    cy: float
+    """Center y."""
     # The corners are laid out as primitives because python can't do an array.
     # https://github.com/robotpy/mostrobotpy/issues/272
     x0: float
@@ -53,20 +59,37 @@ class BlipWithCorners:
         cls,
         m_timestamp: wpistruct.int64,
         m_id: wpistruct.int32,
+        center: tuple[float, float],
         corners: tuple[float, float, float, float, float, float, float, float],
         m_pose: Transform3d,
     ) -> "BlipWithCorners":
         """Make a BlipWithCorners using the corners tuple."""
-        return cls(m_timestamp, m_id, *corners, m_pose)
+        return cls(
+            m_timestamp,
+            m_id,
+            center[0],
+            center[1],
+            corners[0],
+            corners[1],
+            corners[2],
+            corners[3],
+            corners[4],
+            corners[5],
+            corners[6],
+            corners[7],
+            m_pose,
+        )
 
 
 @wpistruct.make_wpistruct  # type: ignore
 @dataclasses.dataclass
 class Target:
-
-    # """Game piece target"""
+    """Game piece target.
+    
+    This must match Target.java."""
     # area: int
     """target area"""
+
     timestamp: wpistruct.int64
     """server microseconds"""
     sight: Rotation3d

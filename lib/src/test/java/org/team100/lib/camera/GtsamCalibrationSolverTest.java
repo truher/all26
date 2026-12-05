@@ -22,13 +22,13 @@ public class GtsamCalibrationSolverTest {
         Camera camera = Camera.SIM0;
 
         // one camera frame
-        BlipWithCorners blip1 = new BlipWithCorners(0, 0, 300, 800, 700, 700, 700, 400, 300, 300, null);
+        BlipWithCorners blip1 = new BlipWithCorners(0, 0, 550, 550, 300, 800, 700, 700, 700, 400, 300, 300, null);
         BlipWithCorners[] blips = new BlipWithCorners[] {
                 blip1, blip1, blip1, blip1, blip1, blip1, blip1, blip1, blip1, blip1 };
         CameraReader.Record<BlipWithCorners> record1 = new CameraReader.Record<>(camera, blips);
 
         // another camera frame
-        BlipWithCorners blip2 = new BlipWithCorners(0, 0, 300, 800, 800, 800, 700, 400, 400, 400, null);
+        BlipWithCorners blip2 = new BlipWithCorners(0, 0, 550, 550, 300, 800, 800, 800, 700, 400, 400, 400, null);
         BlipWithCorners[] blips2 = new BlipWithCorners[] {
                 blip2, blip2, blip2, blip2, blip2, blip2, blip2, blip2, blip2, blip2 };
         CameraReader.Record<BlipWithCorners> record2 = new CameraReader.Record<>(camera, blips2);

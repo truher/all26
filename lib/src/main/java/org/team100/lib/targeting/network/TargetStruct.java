@@ -19,12 +19,12 @@ public class TargetStruct implements Struct<Target> {
 
     @Override
     public int getSize() {
-        return INT64_SIZE + Rotation3d.struct.getSize();
+        return INT64_SIZE + Rotation3d.struct.getSize() + FLOAT_SIZE;
     }
 
     @Override
     public String getSchema() {
-        return "int64 timestamp; Rotation3d sight";
+        return "int64 timestamp; Rotation3d sight; float range";
     }
 
     @Override
@@ -36,13 +36,15 @@ public class TargetStruct implements Struct<Target> {
     public Target unpack(ByteBuffer bb) {
         long timestamp = bb.getLong();
         Rotation3d sight = Rotation3d.struct.unpack(bb);
-        return new Target(timestamp, sight);
+        float range = bb.getFloat();
+        return new Target(timestamp, sight, range);
     }
 
     @Override
     public void pack(ByteBuffer bb, Target value) {
         bb.putLong(value.getTimestamp());
         Rotation3d.struct.pack(bb, value.sight());
+        bb.putFloat(value.range());
     }
 
 }

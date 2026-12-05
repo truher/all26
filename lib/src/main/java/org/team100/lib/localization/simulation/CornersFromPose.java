@@ -41,6 +41,43 @@ public class CornersFromPose {
         m_noise = noise;
     }
 
+    /** tag center in pixels */
+    public double[] center(Camera camera, Pose3d cameraPose, FieldTag100 tag) {
+        Translation3d centerLandmark = tag.getPose().getTranslation();
+        MatOfPoint3f objectPts = new MatOfPoint3f(
+                OpenCVUtil.point(centerLandmark));
+        // these are camera to world, i.e. inverse of camera pose.
+        Transform3d cameraToWorld = new Transform3d(cameraPose, new Pose3d());
+        Vector<N3> ctwR = cameraToWorld.getRotation().toVector();
+        Translation3d ctwT = cameraToWorld.getTranslation();
+        Mat rvec = Mat.zeros(3, 1, CvType.CV_64F);
+        rvec.put(0, 0, ctwR.get(0));
+        rvec.put(1, 0, ctwR.get(1));
+        rvec.put(2, 0, ctwR.get(2));
+        Mat tvec = Mat.zeros(3, 1, CvType.CV_64F);
+        tvec.put(0, 0, ctwT.getX());
+        tvec.put(1, 0, ctwT.getY());
+        tvec.put(2, 0, ctwT.getZ());
+        Intrinsic intrinsic = Intrinsic.get(camera);
+        Mat kMat = intrinsic.mat();
+        MatOfDouble dMat = Distortion.get(camera).matOfDouble();
+        MatOfPoint2f out = new MatOfPoint2f();
+        Calib3d.projectPoints(objectPts, rvec, tvec, kMat, dMat, out);
+        Point[] pts = out.toArray();
+
+        if (pts[0].x < 0)
+            return null;
+        if (pts[0].y < 0)
+            return null;
+        if (pts[0].x > intrinsic.cx() * 2)
+            return null;
+        if (pts[0].y > intrinsic.cy() * 2)
+            return null;
+
+        // add a little bit of noise.
+        return new double[] { pts[0].x + v(), pts[0].y + v() };
+    }
+
     /**
      * Project the corners of the tag into the camera.
      * 

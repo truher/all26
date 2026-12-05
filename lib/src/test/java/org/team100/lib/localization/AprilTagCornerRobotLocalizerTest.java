@@ -33,6 +33,7 @@ public class AprilTagCornerRobotLocalizerTest {
                 new BlipWithCorners[] {
                         new BlipWithCorners(0,
                                 15,
+                                550, 550,
                                 500, 600, 600, 600, 600, 500, 500, 500,
                                 new Transform3d()) });
         assertEquals(1, measurement.size());

@@ -22,12 +22,12 @@ public class TagToCorners {
         m_layout = layout;
     }
 
-    public List<Corners> convert(Camera camera, BlipWithCorners[] blips) {
+    public List<Correspondence> convert(Camera camera, BlipWithCorners[] blips) {
         Transform3d offset = Offset.get(camera).offset();
         Intrinsic intrinsic = Intrinsic.get(camera);
         Distortion distortion = Distortion.get(camera);
 
-        List<Corners> corners = new ArrayList<>();
+        List<Correspondence> corners = new ArrayList<>();
         for (BlipWithCorners blip : blips) {
             double blipTimeSec = (double) blip.getTimestamp() / 1e6;
             int id = blip.getId();
@@ -41,7 +41,7 @@ public class TagToCorners {
             Translation3d[] landmarks = tagOpt.get().corners();
 
             for (int i = 0; i < 4; ++i) {
-                corners.add(new Corners(
+                corners.add(new Correspondence(
                         blipTimeSec,
                         landmarks[i],
                         pixels[i],

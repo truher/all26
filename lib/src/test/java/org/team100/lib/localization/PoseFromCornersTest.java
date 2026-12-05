@@ -30,9 +30,11 @@ public class PoseFromCornersTest {
         PoseFromCorners estimator = new PoseFromCorners();
         // camera center is (550,550)
         Camera camera = Camera.SIM0;
+        double[] center = { 550, 550 };
         // tag squarely in front of the camera
         double[] corners = { 500, 600, 600, 600, 600, 500, 500, 500 };
-        BlipWithCorners blip = new BlipWithCorners(0, 0, ArrayUtil.toFloat(corners), null);
+        BlipWithCorners blip = new BlipWithCorners(
+                0, 0, ArrayUtil.toFloat(center), ArrayUtil.toFloat(corners), null);
         Transform3d pose = estimator.pose(camera, blip);
         if (DEBUG)
             System.out.println(pose.getRotation().toMatrix());

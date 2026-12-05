@@ -18,7 +18,6 @@ import org.team100.lib.state.StateSE2;
 import org.team100.lib.targeting.network.Target;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.networktables.PubSubOption;
@@ -105,14 +104,12 @@ public class SimulatedTargetWriter {
         for (Map.Entry<Camera, StructArrayPublisher<Target>> entry : m_publishers.entrySet()) {
             Camera camera = entry.getKey();
             StructArrayPublisher<Target> publisher = entry.getValue();
-            List<Rotation3d> rot = SimulatedObjectDetector.getRotations(
+            List<Target> targets = SimulatedObjectDetector.getRotations(
                     pose, Offset.get(camera).offset(), m_targets.get());
             if (DEBUG) {
-                System.out.printf("rot size %d\n", rot.size());
+                System.out.printf("targets size %d\n", targets.size());
             }
-            // tilt down 45
-            // Rotation3d[] rots = new Rotation3d[] { new Rotation3d(0, Math.PI / 4, 0) };
-            Target[] rots = rot.stream().map(x -> new Target(time, x)).toArray(Target[]::new);
+            Target[] rots = targets.toArray(Target[]::new);
 
             if (DEBUG) {
                 System.out.printf("writer timestamp us %d rots %d\n", time, rots.length);

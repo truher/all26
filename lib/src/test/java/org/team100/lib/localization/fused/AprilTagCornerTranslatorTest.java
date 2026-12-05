@@ -46,7 +46,7 @@ public class AprilTagCornerTranslatorTest {
                 tag.getPose());
         Camera camera = Camera.AT_X;
         BlipWithCorners[] blips = new BlipWithCorners[] {
-                new BlipWithCorners(0, 1, 500, 600, 600, 600, 600, 500, 500, 500, null)
+                new BlipWithCorners(0, 1, 550, 550, 500, 600, 600, 600, 600, 500, 500, 500, null)
         };
         List<VisionMeasurement> vml = translator.convert(camera, blips);
         assertEquals(1, vml.size());

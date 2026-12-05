@@ -203,12 +203,17 @@ public class SimulatedTagCornerDetector {
             return null;
         }
         double[] corners = m_corners.corners(camera, cameraPose3d, tag);
-        if (corners == null) {
+        double[] center = m_corners.center(camera, cameraPose3d, tag);
+        if (corners == null || center == null) {
             // At least one corner is outside the camera FOV.
             return null;
         }
         return new BlipWithCorners(
-                timeUs, tag.getID(), ArrayUtil.toFloat(corners), Transform3d.ZERO);
+                timeUs,
+                tag.getID(),
+                ArrayUtil.toFloat(center),
+                ArrayUtil.toFloat(corners),
+                Transform3d.ZERO);
     }
 
     /**

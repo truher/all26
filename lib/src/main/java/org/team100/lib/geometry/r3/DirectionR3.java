@@ -4,7 +4,8 @@ package org.team100.lib.geometry.r3;
  * Represents a direction in 3d space as a unit vector in R3.
  * 
  * This is a different idea than Rotation3d, which specifies an angular
- * *transformation* in 3d space.
+ * *transformation* in 3d space.  This concept is described by Unit3 in
+ * GTSAM.
  * 
  * Possible parameterizations:
  * 

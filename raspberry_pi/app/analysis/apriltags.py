@@ -75,7 +75,7 @@ class AprilTags(MonoAnalysis):
             if tag.hamming() > 0:
                 continue
 
-            # Extract raw (x,y) corners from the tag.
+            center = tag.center()
             corners = tag.corners()
 
             # Undistort the corners.
@@ -90,7 +90,7 @@ class AprilTags(MonoAnalysis):
             pose = self._estimator.estimate(homography, undistorted_corners)
             blips.append(Blip(int(servertime), tag.id(), pose))
             blips_with_corners.append(
-                BlipWithCorners.make(int(servertime), tag.id(), corners, pose)
+                BlipWithCorners.make(int(servertime), tag.id(), center, corners, pose)
             )
             if img_display is not None:
                 DisplayUtil.tag(img_display, tag, pose)

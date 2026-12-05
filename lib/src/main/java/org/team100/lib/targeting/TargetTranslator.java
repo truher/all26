@@ -11,7 +11,6 @@ import org.team100.lib.state.StateSE2;
 import org.team100.lib.targeting.Targets.TargetMeasurement;
 import org.team100.lib.targeting.network.Target;
 import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 
@@ -38,9 +37,8 @@ public class TargetTranslator {
         for (Target target : sights) {
             // server timestamp in sec
             double timeSec = (double) target.getTimestamp() / 1e6;
-            Rotation3d sight = target.sight();
             if (DEBUG)
-                System.out.printf("sight %s\n", sight);
+                System.out.printf("sight %s\n", target.sight());
             Pose2d robotPose = m_history.apply(timeSec).pose();
             if (DEBUG)
                 System.out.printf("pose %s\n", robotPose);
@@ -51,7 +49,7 @@ public class TargetTranslator {
             Optional<Translation2d> ot = TargetLocalizer.cameraRotToFieldRelative(
                     robotPose,
                     cameraOffset,
-                    sight);
+                    target);
             if (ot.isEmpty())
                 continue;
             Translation2d t = ot.get();

@@ -36,6 +36,7 @@ import org.team100.lib.util.StrUtil;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Quaternion;
+import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Transform3d;
@@ -98,6 +99,10 @@ public class TestUtil {
         assertEquals(expected.getX(), actual.getX(), 1e-3, "x");
         assertEquals(expected.getY(), actual.getY(), 1e-3, "y");
         assertEquals(expected.getZ(), actual.getZ(), 1e-3, "z");
+    }
+
+    public static void verify(Rotation2d expected, Rotation2d actual) {
+        assertEquals(expected.getRadians(), actual.getRadians(), 1e-3);
     }
 
     public static void verify(Pose2d expected, Pose2d actual) {

@@ -1,5 +1,6 @@
 package org.team100.lib.localization.network;
 
+import org.team100.lib.network.Synced;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 
@@ -10,9 +11,11 @@ import org.wpilib.math.geometry.Translation2d;
  * 
  * Includes corner pixels (x,y).
  */
-public class BlipWithCorners {
+public class BlipWithCorners implements Synced {
     private final long timestamp;
     private final int id;
+    private final float cx;
+    private final float cy;
     // these are laid out as primitives because python can't do an array.
     // https://github.com/robotpy/mostrobotpy/issues/272
     private final float x0;
@@ -38,10 +41,12 @@ public class BlipWithCorners {
     public BlipWithCorners(
             long timestamp,
             int id,
+            float[] center,
             float[] corners,
             Transform3d pose) {
         this(
                 timestamp, id,
+                center[0], center[1],
                 corners[0], corners[1],
                 corners[2], corners[3],
                 corners[4], corners[5],
@@ -50,6 +55,7 @@ public class BlipWithCorners {
     }
 
     public BlipWithCorners(long timestamp, int id,
+            float cx, float cy,
             float x0, float y0,
             float x1, float y1,
             float x2, float y2,
@@ -57,6 +63,8 @@ public class BlipWithCorners {
             Transform3d pose) {
         this.timestamp = timestamp;
         this.id = id;
+        this.cx = cx;
+        this.cy = cy;
         this.x0 = x0;
         this.y0 = y0;
         this.x1 = x1;
@@ -74,12 +82,8 @@ public class BlipWithCorners {
     // timestamp, id, corners, GeometryUtil.xForwardToZForward(pose));
     // }
 
-    /**
-     * Server time in microseconds.
-     * 
-     * The timestamp of a blip is synchronized using Sync, so it is assumed to be
-     * exactly in sync with the real server time; there are no additional offsets.
-     */
+
+    @Override 
     public long getTimestamp() {
         return timestamp;
     }
@@ -91,6 +95,14 @@ public class BlipWithCorners {
     /** Apriltag id number */
     public int getId() {
         return id;
+    }
+
+    public float getCx() {
+        return cx;
+    }
+
+    public float getCy() {
+        return cy;
     }
 
     /** Lower-left x. */
@@ -131,6 +143,10 @@ public class BlipWithCorners {
     /** Upper-left y. */
     public float getY3() {
         return y3;
+    }
+
+    public Translation2d center() {
+        return new Translation2d(cx, cy);
     }
 
     public Translation2d[] pixels() {
@@ -177,7 +193,8 @@ public class BlipWithCorners {
     public String toString() {
         return "BlipWithCorners [timestamp = " + timestamp //
                 + ", id=" + id //
-                + ", corners=(" + x0 + ", " + y0 //
+                + ", center=(" + cx + ", " + cy //
+                + "), corners=(" + x0 + ", " + y0 //
                 + "), (" + x1 + ", " + y1 //
                 + "), (" + x2 + ", " + y2 //
                 + "), (" + x3 + ", " + y3 //

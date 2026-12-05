@@ -24,12 +24,14 @@ public class BlipWithCornersStruct implements Struct<BlipWithCorners> {
                 + FLOAT_SIZE + FLOAT_SIZE
                 + FLOAT_SIZE + FLOAT_SIZE
                 + FLOAT_SIZE + FLOAT_SIZE
+                + FLOAT_SIZE + FLOAT_SIZE
                 + Transform3d.struct.getSize();
     }
 
     @Override
     public String getSchema() {
         return "int64 timestamp; int32 id; "
+                + "float cx; float cy; "
                 + "float x0; float y0; "
                 + "float x1; float y1; "
                 + "float x2; float y2; "
@@ -46,6 +48,8 @@ public class BlipWithCornersStruct implements Struct<BlipWithCorners> {
     public BlipWithCorners unpack(ByteBuffer bb) {
         long timestamp = bb.getLong();
         int id = bb.getInt();
+        float cx = bb.getFloat();
+        float cy = bb.getFloat();
         float x0 = bb.getFloat();
         float y0 = bb.getFloat();
         float x1 = bb.getFloat();
@@ -56,13 +60,15 @@ public class BlipWithCornersStruct implements Struct<BlipWithCorners> {
         float y3 = bb.getFloat();
         Transform3d pose = Transform3d.struct.unpack(bb);
         return new BlipWithCorners(
-                timestamp, id, x0, y0, x1, y1, x2, y2, x3, y3, pose);
+                timestamp, id, cx, cy, x0, y0, x1, y1, x2, y2, x3, y3, pose);
     }
 
     @Override
     public void pack(ByteBuffer bb, BlipWithCorners value) {
         bb.putLong(value.getTimestamp());
         bb.putInt(value.getId());
+        bb.putFloat(value.getCx());
+        bb.putFloat(value.getCy());
         bb.putFloat(value.getX0());
         bb.putFloat(value.getY0());
         bb.putFloat(value.getX1());

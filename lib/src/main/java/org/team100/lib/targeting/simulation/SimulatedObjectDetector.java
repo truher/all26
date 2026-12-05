@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.team100.lib.targeting.network.Target;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
@@ -32,11 +33,11 @@ public class SimulatedObjectDetector {
      * @param cameraOffset relative to the robot
      * @param objects      field relative translation of any objects
      */
-    public static List<Rotation3d> getRotations(
+    public static List<Target> getRotations(
             Pose2d robotPose,
             Transform3d cameraOffset,
             Translation2d[] objects) {
-        ArrayList<Rotation3d> list = new ArrayList<>();
+        ArrayList<Target> list = new ArrayList<>();
         for (Translation2d object : objects) {
             if (DEBUG) {
                 System.out.printf("object %s\n", object);
@@ -51,18 +52,17 @@ public class SimulatedObjectDetector {
     /**
      * Return the camera-relative rotation for the note, given the robot pose.
      */
-    static Optional<Rotation3d> getRotInCamera(
+    static Optional<Target> getRotInCamera(
             Pose2d robotPose, Transform3d cameraOffset, Translation2d note) {
         Transform3d noteInCameraCoordinates = getNoteInCameraCoordinates(
                 robotPose, cameraOffset, note);
         if (DEBUG)
             System.out.printf("noteInCameraCoordinates %s\n", noteInCameraCoordinates);
-        double x = noteInCameraCoordinates.getX();
-        double y = noteInCameraCoordinates.getY();
-        double z = noteInCameraCoordinates.getZ();
+
         // the camera sighting is relative to the camera z axis.
         Vector<N3> zVec = VecBuilder.fill(0, 0, 1);
-        Vector<N3> noteVec = VecBuilder.fill(x, y, z);
+        Translation3d translation = noteInCameraCoordinates.getTranslation();
+        Vector<N3> noteVec = translation.toVector();
         Rotation3d rot = new Rotation3d(zVec, noteVec);
         if (Math.abs(rot.getY()) >= VFOV_HALF
                 && Math.abs(rot.getZ()) >= HFOV_HALF) {
@@ -74,7 +74,8 @@ public class SimulatedObjectDetector {
         if (DEBUG) {
             System.out.printf("rot %s\n", rot);
         }
-        return Optional.of(rot);
+        // TODO: a real timestamp
+        return Optional.of(new Target(0, rot, (float) translation.getNorm()));
     }
 
     /**

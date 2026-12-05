@@ -59,12 +59,12 @@ public class GtsamStateEstimatorTest {
 
     private Rotation2d yaw;
     private SwerveModulePositions positions;
-    private List<Corners> vision;
+    private List<Correspondence> vision;
 
     class Source implements CornerSource {
 
         @Override
-        public List<Corners> read() {
+        public List<Correspondence> read() {
             return vision;
         }
 
@@ -246,7 +246,7 @@ public class GtsamStateEstimatorTest {
                 { 0.0, 0.0, 1.0 } });
         // from x-fwd to z-bore x-right
         Transform3d offset = Offset.FIX;
-        vision = List.of(new Corners(
+        vision = List.of(new Correspondence(
                 0.01,
                 landmark,
                 measurement,
@@ -329,7 +329,7 @@ public class GtsamStateEstimatorTest {
                 { 0.0, 0.0, 1.0 } });
         // from x-fwd to z-bore x-right
         Transform3d offset = Offset.FIX;
-        vision = List.of(new Corners(
+        vision = List.of(new Correspondence(
                 0.01,
                 landmark,
                 measurement,

@@ -140,7 +140,7 @@ public class SimulatedTagCornerDetector {
             List<BlipWithCorners> blips = getBlips(timestampS, camera, cameraPose, tags);
 
             // Publish everything this camera sees.
-            publisher.set(blips.toArray(new BlipWithCorners[0]));
+            publisher.set(blips.toArray(BlipWithCorners[]::new));
         }
         // Publish immediately.
         m_inst.flush();

@@ -33,7 +33,7 @@ import org.wpilib.networktables.StructArrayPublisher;
  * Self-updates through Cache.
  */
 public class SimulatedTargetWriter {
-    private static final boolean DEBUG = false;
+    private static final boolean DEBUG = true;
 
     // camera frame is from 85 ms ago
     private static final double DELAY = 0.085;
@@ -94,30 +94,36 @@ public class SimulatedTargetWriter {
         }
         if (DEBUG)
             System.out.println("simulated target write update");
-        // select pose from a little while ago
-        double timestampS = Takt.get() - DELAY;
-        Pose2d pose = m_history.apply(timestampS).pose();
-
-        // Use exactly the timestamp used in this history lookup.
-        long time = (long) (timestampS * 1000000.0);
 
         for (Map.Entry<Camera, StructArrayPublisher<Target>> entry : m_publishers.entrySet()) {
             Camera camera = entry.getKey();
             StructArrayPublisher<Target> publisher = entry.getValue();
-            List<Target> targets = SimulatedObjectDetector.getRotations(
-                    pose, Offset.get(camera).offset(), m_targets.get());
-            if (DEBUG) {
-                System.out.printf("targets size %d\n", targets.size());
-            }
-            Target[] rots = targets.toArray(Target[]::new);
 
-            if (DEBUG) {
-                System.out.printf("writer timestamp us %d rots %d\n", time, rots.length);
-            }
-            publisher.set(rots);
+            // Each camera gets a slightly different timestamp.
+            double timestampS = Takt.get() - DELAY;
+
+            // Global camera pose for that timestamp
+            Pose2d cameraPose = m_history.apply(timestampS).pose();
+
+            List<Target> targets = getTargets(timestampS, camera, cameraPose);
+
+            publisher.set(targets.toArray(Target[]::new));
         }
         m_inst.flushLocal();
         m_inst.flush();
+    }
+
+    private List<Target> getTargets(
+            double timestampS,
+            Camera camera,
+            Pose2d cameraPose) {
+        long timeUs = (long) (timestampS * 1000000.0);
+        List<Target> targets = SimulatedObjectDetector.getRotations(
+                timeUs,
+                cameraPose,
+                Offset.get(camera).offset(),
+                m_targets.get());
+        return targets;
     }
 
     public void close() {

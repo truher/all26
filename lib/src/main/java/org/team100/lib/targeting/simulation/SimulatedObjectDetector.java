@@ -27,13 +27,15 @@ public class SimulatedObjectDetector {
     }
 
     /**
-     * Gets the rotation to the object in the frame
+     * Gets the bearing to the object in the frame.
      * 
+     * @param timeUs       timestamp in microseconds
      * @param robotPose    Pose of the robot
      * @param cameraOffset relative to the robot
      * @param objects      field relative translation of any objects
      */
     public static List<Target> getRotations(
+            long timeUs,
             Pose2d robotPose,
             Transform3d cameraOffset,
             Translation2d[] objects) {
@@ -42,18 +44,19 @@ public class SimulatedObjectDetector {
             if (DEBUG) {
                 System.out.printf("object %s\n", object);
             }
-            getRotInCamera(robotPose, cameraOffset, object).ifPresent(list::add);
+            getRotInCamera(timeUs, robotPose, cameraOffset, object).ifPresent(list::add);
         }
         return list;
     }
-
-    // package-private below for testing
 
     /**
      * Return the camera-relative rotation for the note, given the robot pose.
      */
     static Optional<Target> getRotInCamera(
-            Pose2d robotPose, Transform3d cameraOffset, Translation2d note) {
+            long timeUs,
+            Pose2d robotPose,
+            Transform3d cameraOffset,
+            Translation2d note) {
         Transform3d noteInCameraCoordinates = getNoteInCameraCoordinates(
                 robotPose, cameraOffset, note);
         if (DEBUG)
@@ -74,8 +77,7 @@ public class SimulatedObjectDetector {
         if (DEBUG) {
             System.out.printf("rot %s\n", rot);
         }
-        // TODO: a real timestamp
-        return Optional.of(new Target(0, rot, (float) translation.getNorm()));
+        return Optional.of(new Target(timeUs, rot, (float) translation.getNorm()));
     }
 
     /**

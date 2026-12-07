@@ -31,7 +31,7 @@ import org.wpilib.util.struct.StructBuffer;
  * awhile.
  */
 public class Targets {
-    private static final boolean DEBUG = false;
+    private static final boolean DEBUG = true;
 
     public record TargetMeasurement(double timestamp, Translation2d location) {
     }
@@ -116,7 +116,8 @@ public class Targets {
             m_log_age.log(() -> age);
             if (age > m_maxSightAgeS) {
                 if (DEBUG) {
-                    System.out.printf("WARNING: ignoring stale sight %f\n", age);
+                    System.out.printf("WARNING: ignoring stale sight for timestamp %f, age %f > %f\n",
+                            m.timestamp, age, m_maxSightAgeS);
                 }
                 continue;
             }

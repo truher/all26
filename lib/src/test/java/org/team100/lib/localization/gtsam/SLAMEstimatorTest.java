@@ -215,9 +215,29 @@ public class SLAMEstimatorTest {
         yaw = Rotation2d.ZERO;
         positions = SwerveModulePositions.ZERO;
         vision = List.of();
+
+        // add vision input consistent with pose at (0,0,0).
+        Translation3d[] landmark = new Translation3d[] {
+                new Translation3d(1, 0.1, -0.1),
+                new Translation3d(1, -0.1, -0.1),
+                new Translation3d(1, -0.1, 0.1),
+                new Translation3d(1, 0.1, 0.1) };
+        Translation2d[] measurement = new Translation2d[] {
+                new Translation2d(180, 220),
+                new Translation2d(220, 220),
+                new Translation2d(220, 180),
+                new Translation2d(180, 180) };
+        FieldTag100 tag = new FieldTag100(
+                0,
+                0.2,
+                new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI)),
+                landmark);
+
+        // Put the tag in the map so that we'll find it later.
+        FieldTagMap map = new FieldTagMap(Map.of(0, tag), 1, 1);
         SLAMEstimator estimator = new SLAMEstimator(
                 log,
-                new FieldTagMap(),
+                map,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -246,22 +266,6 @@ public class SLAMEstimatorTest {
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.005);
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(10, 10), state.noise());
 
-        // add vision input consistent with pose at (0,0,0).
-        Translation3d[] landmark = new Translation3d[] {
-                new Translation3d(1, -0.1, -0.1),
-                new Translation3d(1, 0.1, -0.1),
-                new Translation3d(1, 0.1, 0.1),
-                new Translation3d(1, -0.1, 0.1) };
-        Translation2d[] measurement = new Translation2d[] {
-                new Translation2d(190, 210),
-                new Translation2d(210, 210),
-                new Translation2d(210, 190),
-                new Translation2d(190, 190) };
-        FieldTag100 tag = new FieldTag100(
-                0,
-                0.2,
-                new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI)),
-                landmark);
         Intrinsic intrinsic = new Intrinsic(new double[][] { //
                 { 200.0, 0.0, 200.0 }, //
                 { 0.0, 200.0, 200.0 }, //
@@ -281,19 +285,19 @@ public class SLAMEstimatorTest {
         state = h.get(0.00);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity());
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.536, 7.071), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.270, 0.499), state.noise());
         state = h.get(0.01);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.01);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.536, 7.071), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.270, 0.499), state.noise());
         state = h.get(0.02);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.01);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.536, 7.071), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.270, 0.499), state.noise());
         state = h.get(0.04);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.01);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.536, 7.071), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.270, 0.499), state.noise());
 
         if (DEBUG)
             estimator.dump();
@@ -312,9 +316,29 @@ public class SLAMEstimatorTest {
         yaw = Rotation2d.ZERO;
         positions = SwerveModulePositions.ZERO;
         vision = List.of();
+
+        // add vision input that is not consistent with pose at (0,0,0).
+        Translation3d[] landmark = new Translation3d[] {
+                new Translation3d(1, 0.1, -0.1),
+                new Translation3d(1, -0.1, -0.1),
+                new Translation3d(1, -0.1, 0.1),
+                new Translation3d(1, 0.1, 0.1) };
+        // note the "x" dimension; this indicates the robot is +y from the origin
+        Translation2d[] measurement = new Translation2d[] {
+                new Translation2d(280, 220),
+                new Translation2d(320, 220),
+                new Translation2d(320, 180),
+                new Translation2d(280, 180) };
+        FieldTag100 tag = new FieldTag100(
+                0,
+                0.2,
+                new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI)),
+                landmark);
+
+        FieldTagMap map = new FieldTagMap(Map.of(0, tag), 1, 1);
         SLAMEstimator estimator = new SLAMEstimator(
                 log,
-                new FieldTagMap(),
+                map,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -343,23 +367,6 @@ public class SLAMEstimatorTest {
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.005);
         TestUtil.verify(IsotropicNoiseSE2.fromStdDev(10, 10), state.noise());
 
-        // add vision input that is not consistent with pose at (0,0,0).
-        Translation3d[] landmark = new Translation3d[] {
-                new Translation3d(1, -0.1, -0.1),
-                new Translation3d(1, 0.1, -0.1),
-                new Translation3d(1, 0.1, 0.1),
-                new Translation3d(1, -0.1, 0.1) };
-        // note the "x" dimension; this indicates the robot is +y from the origin
-        Translation2d[] measurement = new Translation2d[] {
-                new Translation2d(290, 210),
-                new Translation2d(310, 210),
-                new Translation2d(310, 190),
-                new Translation2d(290, 190) };
-        FieldTag100 tag = new FieldTag100(
-                0,
-                0.2,
-                new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI)),
-                landmark);
         Intrinsic intrinsic = new Intrinsic(new double[][] { //
                 { 200.0, 0.0, 200.0 }, //
                 { 0.0, 200.0, 200.0 }, //
@@ -378,21 +385,21 @@ public class SLAMEstimatorTest {
         h = estimator.update(0.04);
 
         state = h.get(0.00);
-        TestUtil.verify(new Pose2d(0.054, 0.227, new Rotation2d(0.227)), state.pose());
+        TestUtil.verify(new Pose2d(0, 0.5,  Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity());
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.550, 7.178), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.116, 0.136), state.noise());
         state = h.get(0.01);
-        TestUtil.verify(new Pose2d(0.055, 0.228, new Rotation2d(0.227)), state.pose());
+        TestUtil.verify(new Pose2d(0, 0.5,  Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.008);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.550, 7.178), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.116, 0.136), state.noise());
         state = h.get(0.02);
-        TestUtil.verify(new Pose2d(0.055, 0.228, new Rotation2d(0.227)), state.pose());
+        TestUtil.verify(new Pose2d(0, 0.5,  Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.008);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.550, 7.178), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.116, 0.136), state.noise());
         state = h.get(0.04);
-        TestUtil.verify(new Pose2d(0.055, 0.228, new Rotation2d(0.227)), state.pose());
+        TestUtil.verify(new Pose2d(0, 0.5,  Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.008);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(8.550, 7.178), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.116, 0.136), state.noise());
         if (DEBUG)
             estimator.dump();
 

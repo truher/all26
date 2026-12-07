@@ -31,7 +31,7 @@ class SimulatedObjectDetectorTest {
         // goal is straight ahead, same as height, so should be on-bore
         Translation2d[] notes = { new Translation2d(1, 0) };
         List<Target> sights = SimulatedObjectDetector.getRotations(
-                robotPose, cameraInRobotCoordinates, notes);
+                0, robotPose, cameraInRobotCoordinates, notes);
 
         assertEquals(1, sights.size());
         // on-bore
@@ -62,7 +62,7 @@ class SimulatedObjectDetectorTest {
         Translation2d[] notes = { new Translation2d(2, 0) };
 
         List<Target> sights = SimulatedObjectDetector.getRotations(
-                robotPose, cameraInRobotCoordinates, notes);
+                0, robotPose, cameraInRobotCoordinates, notes);
 
         assertEquals(1, sights.size());
         // pitch is around the camera x axis
@@ -92,7 +92,7 @@ class SimulatedObjectDetectorTest {
         // note is to the left, 2x further than height, so ~26 degrees
         Translation2d[] notes = { new Translation2d(2, 1) };
         List<Target> sights = SimulatedObjectDetector.getRotations(
-                robotPose, cameraInRobotCoordinates, notes);
+                0, robotPose, cameraInRobotCoordinates, notes);
 
         assertEquals(1, sights.size());
         assertEquals(-0.463, sights.get(0).sight().getX(), DELTA);
@@ -120,7 +120,7 @@ class SimulatedObjectDetectorTest {
 
         Translation2d[] notes = { new Translation2d(0, 2) };
         List<Target> sights = SimulatedObjectDetector.getRotations(
-                robotPose, cameraInRobotCoordinates, notes);
+                0, robotPose, cameraInRobotCoordinates, notes);
 
         assertEquals(1, sights.size());
         // camera should see target straight ahead
@@ -210,7 +210,7 @@ class SimulatedObjectDetectorTest {
         assertEquals(Math.PI / 2, noteInCameraCoordinates.getRotation().getZ(), DELTA);
 
         Optional<Target> rotInCamera = SimulatedObjectDetector.getRotInCamera(
-                robotPose, cameraInRobotCoordinates, note);
+                0, robotPose, cameraInRobotCoordinates, note);
 
         assertEquals(-0.785, rotInCamera.get().sight().getX(), DELTA);
         assertEquals(0, rotInCamera.get().sight().getY(), DELTA);
@@ -253,7 +253,7 @@ class SimulatedObjectDetectorTest {
         assertEquals(Math.PI / 2, noteInCameraCoordinates.getRotation().getZ(), DELTA);
 
         Optional<Target> rotInCamera = SimulatedObjectDetector.getRotInCamera(
-                robotPose, cameraInRobotCoordinates, note);
+                0, robotPose, cameraInRobotCoordinates, note);
 
         assertEquals(-0.463, rotInCamera.get().sight().getX(), DELTA);
         assertEquals(0, rotInCamera.get().sight().getY(), DELTA);
@@ -331,7 +331,7 @@ class SimulatedObjectDetectorTest {
         Translation2d note = new Translation2d(0, 2);
 
         Optional<Target> rotInCamera = SimulatedObjectDetector.getRotInCamera(
-                robotPose, cameraInRobotCoordinates, note);
+                0, robotPose, cameraInRobotCoordinates, note);
 
         assertEquals(0.321, rotInCamera.get().sight().getX(), DELTA);
         assertEquals(0, rotInCamera.get().sight().getY(), DELTA);
@@ -361,7 +361,7 @@ class SimulatedObjectDetectorTest {
         Translation2d note = new Translation2d(0, 1);
 
         Optional<Target> rotInCamera = SimulatedObjectDetector.getRotInCamera(
-                robotPose, cameraInRobotCoordinates, note);
+                0, robotPose, cameraInRobotCoordinates, note);
 
         // roll is irrelevant anyway
         assertEquals(0, rotInCamera.get().sight().getX(), DELTA);

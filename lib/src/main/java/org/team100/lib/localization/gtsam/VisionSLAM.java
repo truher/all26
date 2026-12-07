@@ -23,8 +23,8 @@ import gtsam.PriorFactor;
 import gtsam.Values;
 import gtsam.Vector;
 import gtsam.Vector2;
-import gtsam.Vector3;
 import gtsam.shared_ptr;
+import gtsam.noiseModel.Constrained;
 import gtsam.noiseModel.Diagonal;
 
 /**
@@ -51,6 +51,7 @@ import gtsam.noiseModel.Diagonal;
  * 
  */
 public class VisionSLAM {
+    private static final boolean DEBUG = true;
 
     /**
      * Noise in the tag position varies by dimension.
@@ -64,8 +65,10 @@ public class VisionSLAM {
     /**
      * Noise in the tag-to-corner factor is very low, about 0.001 meters.
      */
-    static final shared_ptr<Diagonal> CORNER_NOISE = Diagonal.Sigmas(
-            new Vector3(0.001, 0.001, 0.001));
+    // static final shared_ptr<Diagonal> CORNER_NOISE = Diagonal.Sigmas(
+    // new Vector3(0.001, 0.001, 0.001));
+    // Try completely constrained.
+    static final shared_ptr<Constrained> CORNER_NOISE = Constrained.All(3);
     /**
      * Pixel noise is like two pixels, a little more on the edges.
      * TODO: add noise near the edges.
@@ -83,6 +86,8 @@ public class VisionSLAM {
             NonlinearFactorGraph newFactors,
             Values newValues,
             KeyTimestampMap newTimestamps) {
+        if (DEBUG)
+            System.out.println("VISION");
         // Accumulate unique timestamps since they can be repeated.
         Set<Long> timestamps = new TreeSet<>();
         for (Correspondence corner : corners) {
@@ -92,24 +97,33 @@ public class VisionSLAM {
         return timestamps;
     }
 
-    /** Tag prior */
+    /**
+     * Tag prior. This factor is fixed, should be added one time to each new
+     * smoother.
+     */
     static void tag(
             FieldTag100 tag,
             NonlinearFactorGraph newFactors,
             Values newValues) {
+        if (DEBUG)
+            System.out.println("TAG");
         Key tagKey = Keys.tagKey(tag.getID());
         Pose3 prior = Geometry.toPose3(tag.getPose());
         newFactors.add(PriorFactor.PriorFactorPose3(
                 tagKey, prior, TAG_NOISE));
         newValues.insert(tagKey, prior);
-        // leave these out of timestamps, so they won't be removed by the smoother.
     }
 
-    /** Corner associates tag center with tag corners */
+    /**
+     * Corner associates tag center with tag corners. These factors are fixed,
+     * should be added one time to each new smoother.
+     */
     static void corner(
             FieldTag100 tag,
             NonlinearFactorGraph newFactors,
             Values newValues) {
+        if (DEBUG)
+            System.out.println("CORNER");
         Key tagKey = Keys.tagKey(tag.getID());
         double size = tag.size();
         Key c0 = Keys.cornerKey(tag.getID(), 0);
@@ -121,30 +135,23 @@ public class VisionSLAM {
         newValues.insert(c1, Geometry.toPoint3(corners[1]));
         newValues.insert(c2, Geometry.toPoint3(corners[2]));
         newValues.insert(c3, Geometry.toPoint3(corners[3]));
+        double H = size / 2;
+        Point3 p0 = new Point3(0, -H, -H);
+        Point3 p1 = new Point3(0, H, -H);
+        Point3 p2 = new Point3(0, H, H);
+        Point3 p3 = new Point3(0, -H, H);
         newFactors.add(PoseToPointFactorPose3Point3.newPoseToPointFactorPose3Point3(
-                tagKey,
-                c0,
-                new Point3(0, -(size / 2), -(size / 2)),
-                CORNER_NOISE));
+                tagKey, c0, p0, CORNER_NOISE));
         newFactors.add(PoseToPointFactorPose3Point3.newPoseToPointFactorPose3Point3(
-                tagKey,
-                Keys.cornerKey(tag.getID(), 1),
-                new Point3(0, size / 2, -(size / 2)),
-                CORNER_NOISE));
+                tagKey, c1, p1, CORNER_NOISE));
         newFactors.add(PoseToPointFactorPose3Point3.newPoseToPointFactorPose3Point3(
-                tagKey,
-                Keys.cornerKey(tag.getID(), 2),
-                new Point3(0, size / 2, size / 2),
-                CORNER_NOISE));
+                tagKey, c2, p2, CORNER_NOISE));
         newFactors.add(PoseToPointFactorPose3Point3.newPoseToPointFactorPose3Point3(
-                tagKey,
-                Keys.cornerKey(tag.getID(), 3),
-                new Point3(0, -(size / 2), size / 2),
-                CORNER_NOISE));
+                tagKey, c3, p3, CORNER_NOISE));
     }
 
     /**
-     * Projection associates universal tag corners with the timestamped robot pose
+     * Projection associates universal tag corners with the timestamped robot pose.
      */
     static void projection(
             Correspondence corner,

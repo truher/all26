@@ -9,14 +9,18 @@ public class Target implements Synced {
     private final Rotation3d sight;
     private final float range;
 
+    /**
+     * @param timestamp microseconds
+     * @param sight     bearing to target
+     * @param range     range to target, meters
+     */
     public Target(long timestamp, Rotation3d sight, float range) {
         this.timestamp = timestamp;
         this.sight = sight;
         this.range = range;
     }
 
-
-    @Override 
+    @Override
     public long getTimestamp() {
         return timestamp;
     }

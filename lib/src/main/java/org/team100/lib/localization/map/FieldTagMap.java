@@ -35,27 +35,25 @@ public class FieldTagMap {
     private final double m_length;
     private final double m_width;
 
-    /** Load the default file from the deploy directory. */
-    public FieldTagMap() {
-        this(DEFAULT_FILENAME);
-    }
-
-    /** For testing only, file should be in the deploy directory. */
-    public FieldTagMap(String filename) {
-        Field field = getField(filename);
-        m_length = field.length;
-        m_width = field.width;
-        m_tags = new HashMap<>();
-        for (FieldTag t : field.getTags()) {
-            m_tags.put(t.getID(),
-                    new FieldTag100(t.getID(), t.getPose()));
-        }
-    }
-
+    /** For testing */
     public FieldTagMap(Map<Integer, FieldTag100> tags, double length, double width) {
         m_tags = tags;
         m_length = length;
         m_width = width;
+    }
+
+    private FieldTagMap(Field field) {
+        this(makeTags(field), field.length, field.width);
+    }
+
+    /** For testing, file should be in the deploy directory. */
+    public FieldTagMap(String filename) {
+        this(getField(filename));
+    }
+
+    /** Load the default file from the deploy directory. */
+    public FieldTagMap() {
+        this(DEFAULT_FILENAME);
     }
 
     /** Tag for the given id, if present. */
@@ -95,5 +93,14 @@ public class FieldTagMap {
         } catch (IOException e) {
             throw new IllegalArgumentException("failed to load filename " + filename);
         }
+    }
+
+    private static Map<Integer, FieldTag100> makeTags(Field field) {
+        Map<Integer, FieldTag100> tags = new HashMap<>();
+        for (FieldTag t : field.getTags()) {
+            tags.put(t.getID(),
+                    new FieldTag100(t.getID(), t.getPose()));
+        }
+        return tags;
     }
 }

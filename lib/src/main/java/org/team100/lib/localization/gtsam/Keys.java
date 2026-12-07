@@ -20,6 +20,16 @@ public class Keys {
         return Key.B(t);
     }
 
+    /** Pose of the tag center, +x normal out-of-the-page. */
+    static Key tagKey(int tagid) {
+        return Key.T(tagid);
+    }
+
+    /** Point at the tag corner. */
+    static Key cornerKey(int tagid, int corner) {
+        return Key.C(tagid * 4 + corner);
+    }
+
     static double sec(Symbol symbol) {
         return (double) symbol.index() / 1e6;
     }

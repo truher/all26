@@ -26,6 +26,7 @@ import org.team100.lib.localization.fused.OdometryEstimator;
 import org.team100.lib.localization.fused.UpdatedEstimate;
 import org.team100.lib.localization.gtsam.CornerReader;
 import org.team100.lib.localization.gtsam.GtsamStateEstimator;
+import org.team100.lib.localization.gtsam.SLAMEstimator;
 import org.team100.lib.localization.map.FieldSymmetry;
 import org.team100.lib.localization.map.FieldTag100;
 import org.team100.lib.localization.map.FieldTagMap;
@@ -139,8 +140,18 @@ public class Machinery implements AutoCloseable {
                 m_swerveKinodynamics.getKinematics(),
                 gyro.white_noise(),
                 gyro.bias_noise());
+        SLAMEstimator slamEstimate = new SLAMEstimator(
+                driveLog,
+                layout,
+                Takt.get(),
+                gyro::getYawNWU,
+                swerveLocal::positions,
+                cornerReader,
+                m_swerveKinodynamics.getKinematics(),
+                gyro.white_noise(),
+                gyro.bias_noise());
         m_proxyEstimator = new UpdatedEstimate(new StateEstimatorProxy(
-                fusedEstimate, gtsamEstimate));
+                fusedEstimate, gtsamEstimate, slamEstimate));
         m_drive = new SwerveDriveSubsystem(
                 driveLog,
                 m_proxyEstimator,

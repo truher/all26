@@ -15,11 +15,19 @@ public class StateEstimatorProxy implements StateEstimator {
     private final NamedChooser<StateEstimator> m_chooser;
     private StateEstimator m_choice;
 
-    public StateEstimatorProxy(StateEstimator a, StateEstimator b) {
+    public StateEstimatorProxy(StateEstimator... estimators) {
         m_chooser = new NamedChooser<>("State Estimator");
-        m_chooser.addDefault(a.getClass().getSimpleName(), a);
-        m_chooser.add(b.getClass().getSimpleName(), b);
-        m_choice = a;
+        if (estimators.length == 0) {
+            estimators = new StateEstimator[] { new NoEstimate() };
+        }
+        StateEstimator se = estimators[0];
+        m_chooser.addDefault(se.getClass().getSimpleName(), se);
+        m_choice = se;
+        if (estimators.length > 1) {
+            for (StateEstimator e : estimators) {
+                m_chooser.add(e.getClass().getSimpleName(), e);
+            }
+        }
     }
 
     private StateEstimator choice() {

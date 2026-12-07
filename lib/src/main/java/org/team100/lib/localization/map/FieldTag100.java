@@ -30,27 +30,34 @@ public class FieldTag100 {
     private final Pose3d m_pose;
     private final Translation3d[] m_corners;
 
-
     /** Use the default field tag size, 6.5 inches. */
     public FieldTag100(int ID, Pose3d pose) {
         this(ID, FIELD_TAG_SIZE_M, pose);
     }
 
     public FieldTag100(int ID, double size, Pose3d pose) {
-        m_id = ID;
-        m_size = size;
-        m_pose = pose;
-        // find the corner locations
+        this(ID, size, pose, makeCorners(size, pose));
+    }
+
+    public static Translation3d[] makeCorners(double size, Pose3d pose) {
         double H = size / 2;
         Transform3d LL = new Transform3d(0, -H, -H, Rotation3d.ZERO);
         Transform3d LR = new Transform3d(0, H, -H, Rotation3d.ZERO);
         Transform3d UR = new Transform3d(0, H, H, Rotation3d.ZERO);
         Transform3d UL = new Transform3d(0, -H, H, Rotation3d.ZERO);
-        m_corners = new Translation3d[] {
+        return new Translation3d[] {
                 pose.transformBy(LL).getTranslation(),
                 pose.transformBy(LR).getTranslation(),
                 pose.transformBy(UR).getTranslation(),
                 pose.transformBy(UL).getTranslation() };
+    }
+
+    /** For testing */
+    public FieldTag100(int ID, double size, Pose3d pose, Translation3d[] corners) {
+        m_id = ID;
+        m_size = size;
+        m_pose = pose;
+        m_corners = corners;
     }
 
     /** Tag ID. */

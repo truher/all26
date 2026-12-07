@@ -112,18 +112,6 @@ public class GtsamStateEstimator implements StateEstimator {
         m_odometry = new Odometry(
                 m_kinematics, RobotBase.isSimulation(), m_gyro, m_positions);
 
-        m_params = PlanarGyroParams.makeSharedPlanarGyroParams(
-                whiteNoise, biasNoise);
-        // the lag in seconds is compared to the max of the timestamp key map.
-        m_smoother = new BatchFixedLagSmoother(
-                LAG_SECONDS, new LevenbergMarquardtParams());
-        m_result = new Values();
-        // between updates we accumulate inputs here
-
-        m_newFactors = new NonlinearFactorGraph();
-        m_newValues = new Values();
-        m_newTimestamps = new FixedLagSmoother.KeyTimestampMap();
-
         // we keep a measurement history because some of the
         // factors are "between" factors.
         OdoGyroMeasurement initialMeasurement = new OdoGyroMeasurement(
@@ -131,68 +119,12 @@ public class GtsamStateEstimator implements StateEstimator {
         m_measurements = new DiscreteTimeInterpolatableBuffer100<>(
                 LAG_US, (long) (initialTimestamp * 1e6), initialMeasurement);
 
+        m_params = PlanarGyroParams.makeSharedPlanarGyroParams(
+                whiteNoise, biasNoise);
+
         reset(0, new NoisyStateSE2(
                 new StateSE2(Pose2d.ZERO, VelocitySE2.ZERO),
                 IsotropicNoiseSE2.high()));
-    }
-
-    /** Returns most-recent key of type c, or null if none exists. */
-    static Key lastKey(Values m_result, char c) {
-        // TODO: is it slow to do this every time, cache or keep a lookaside.
-        KeyVector allkeys = m_result.keys();
-        double maxTime = -Double.MAX_VALUE;
-        Key maxKey = null;
-        for (int i = 0; i < allkeys.size(); ++i) {
-            Key key = allkeys.at(i);
-            Symbol symbol = new Symbol(key);
-            double timestamp = Keys.sec(symbol);
-            if (symbol.chr() == c) {
-                if (timestamp > maxTime) {
-                    maxTime = timestamp;
-                    maxKey = key;
-                }
-            }
-        }
-        return maxKey;
-    }
-
-    /**
-     * Return most-recent key of type c strictly less than k, or null if none
-     * exists.
-     */
-    static Key lowerKey(Values m_result, char c, Key k) {
-        // TODO: is it slow to do this every time, cache or keep a lookaside.
-        KeyVector allkeys = m_result.keys();
-        double maxTime = -Double.MAX_VALUE;
-        Key maxKey = null;
-        for (int i = 0; i < allkeys.size(); ++i) {
-            Key key = allkeys.at(i);
-            Symbol symbol = new Symbol(key);
-            double timestamp = Keys.sec(symbol);
-            if (key.j >= k.j)
-                continue;
-            if (symbol.chr() == c) {
-                if (timestamp > maxTime) {
-                    maxTime = timestamp;
-                    maxKey = key;
-                }
-            }
-        }
-        return maxKey;
-    }
-
-    static Pose2 lastPose(Values m_result) {
-        Key x = lastKey(m_result, 'x');
-        if (x == null)
-            return new Pose2();
-        return m_result.atPose2(x);
-    }
-
-    static double lastBias(Values m_result) {
-        Key x = lastKey(m_result, 'b');
-        if (x == null)
-            return 0;
-        return m_result.atDouble(x);
     }
 
     @Override
@@ -262,7 +194,7 @@ public class GtsamStateEstimator implements StateEstimator {
     }
 
     private StateSE2 lastState() {
-        return new StateSE2(Geometry.toPose2d(lastPose(m_result)));
+        return new StateSE2(Geometry.toPose2d(GtsamUtil.lastPose(m_result)));
     }
 
     /**
@@ -488,6 +420,7 @@ public class GtsamStateEstimator implements StateEstimator {
                         m_positions.get()));
 
         // forget everything
+        // the lag in seconds is compared to the max of the timestamp key map.
         m_smoother = new BatchFixedLagSmoother(
                 LAG_SECONDS, new LevenbergMarquardtParams());
         m_result = new Values();

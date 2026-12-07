@@ -57,6 +57,10 @@ public class Geometry {
         return new Pose3(toRot3(t.getRotation()), toPoint3(t.getTranslation()));
     }
 
+    public static Pose3 toPose3(Pose3d p) {
+        return new Pose3(toRot3(p.getRotation()), toPoint3(p.getTranslation()));
+    }
+
     public static Pose3d toPose3d(Pose3 p) {
         Translation3d t = toTranslation3d(p.translation());
         Rotation3d r = toRotation3d(p.rotation());

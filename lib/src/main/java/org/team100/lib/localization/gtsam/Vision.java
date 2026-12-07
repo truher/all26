@@ -29,6 +29,7 @@ public class Vision {
     // might be good to a few pixels, depending on the lens, and the
     // lens calibration might be good to a pixel.
     // TODO: look carefully at camera accuracy
+    // TODO: add noise near the edges.
     static final shared_ptr<Diagonal> PX_NOISE_LOW = Diagonal.Sigmas(
             new Vector2(2, 2));
 
@@ -62,7 +63,7 @@ public class Vision {
         return timestamps;
     }
 
-    /** Add a planar projection factor for this measurement */
+    /** Add a planar projection factor for each corner. */
     private static void projection(
             Correspondence corner,
             NonlinearFactorGraph newFactors,
@@ -70,20 +71,22 @@ public class Vision {
             KeyTimestampMap newTimestamps) {
         double timestamp = corner.timestamp;
         Key x = Keys.poseKey(timestamp);
-        Translation3d landmark = corner.landmark;
-        Translation2d measurement = corner.measurement;
+        Translation3d[] landmark = corner.landmarks;
+        Translation2d[] measurement = corner.measurements;
         // z axis is pointing down the bore, x to the right.
         Transform3d offset = corner.offset;
         Intrinsic intrinsic = corner.intrinsic;
         Distortion distortion = corner.distortion;
 
-        newFactors.add(PlanarProjectionFactor1.newPlanarProjectionFactor1(
-                x,
-                Geometry.toPoint3(landmark),
-                Geometry.toPoint2(measurement),
-                Geometry.toPose3(offset),
-                Geometry.toCal3DS2(intrinsic, distortion),
-                noise()));
+        for (int i = 0; i < 4; ++i) {
+            newFactors.add(PlanarProjectionFactor1.newPlanarProjectionFactor1(
+                    x,
+                    Geometry.toPoint3(landmark[i]),
+                    Geometry.toPoint2(measurement[i]),
+                    Geometry.toPose3(offset),
+                    Geometry.toCal3DS2(intrinsic, distortion),
+                    noise()));
+        }
     }
 
     static shared_ptr<? extends gtsam.noiseModel.Base> noise() {

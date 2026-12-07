@@ -22,6 +22,7 @@ public class TagToCorners {
         m_layout = layout;
     }
 
+    /** Return all correspondences for this frame. */
     public List<Correspondence> convert(Camera camera, BlipWithCorners[] blips) {
         Transform3d offset = Offset.get(camera).offset();
         Intrinsic intrinsic = Intrinsic.get(camera);
@@ -38,17 +39,17 @@ public class TagToCorners {
                 // this happens for calibration tags.
                 continue;
             }
-            Translation3d[] landmarks = tagOpt.get().corners();
+            FieldTag100 tag = tagOpt.get();
+            Translation3d[] landmarks = tag.corners();
 
-            for (int i = 0; i < 4; ++i) {
-                corners.add(new Correspondence(
-                        blipTimeSec,
-                        landmarks[i],
-                        pixels[i],
-                        offset,
-                        intrinsic,
-                        distortion));
-            }
+            corners.add(new Correspondence(
+                    blipTimeSec,
+                    tag,
+                    landmarks,
+                    pixels,
+                    offset,
+                    intrinsic,
+                    distortion));
         }
         return corners;
     }

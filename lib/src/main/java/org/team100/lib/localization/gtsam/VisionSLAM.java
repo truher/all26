@@ -113,9 +113,9 @@ public class VisionSLAM {
         // Accumulate unique timestamps since they can be repeated.
         Set<Long> timestamps = new TreeSet<>();
         for (Correspondence correspondence : corners) {
-            tag(correspondence, newFactors, newValues);
-            corner(correspondence, newFactors, newValues);
-            projection(correspondence, newFactors, newValues);
+            tag(correspondence, newFactors, newValues, newTimestamps);
+            corner(correspondence, newFactors, newValues, newTimestamps);
+            projection(correspondence, newFactors);
             timestamps.add((long) (correspondence.timestampSec * 1e6));
         }
         return timestamps;
@@ -125,10 +125,11 @@ public class VisionSLAM {
      * Tag prior. This factor is fixed, should be added one time to each new
      * smoother.
      */
-    static void tag(
+    private static void tag(
             Correspondence correspondence,
             NonlinearFactorGraph newFactors,
-            Values newValues) {
+            Values newValues,
+            KeyTimestampMap newTimestamps) {
         if (DEBUG)
             System.out.println("TAG");
         double timestampSec = correspondence.timestampSec;
@@ -138,16 +139,18 @@ public class VisionSLAM {
         newFactors.add(PriorFactor.PriorFactorPose3(
                 tagKey, prior, TAG_NOISE));
         newValues.insert(tagKey, prior);
+        newTimestamps.put(tagKey, timestampSec);
     }
 
     /**
      * Corner associates tag center with tag corners. These factors are fixed,
      * should be added one time to each new smoother.
      */
-    static void corner(
+    private static void corner(
             Correspondence correspondence,
             NonlinearFactorGraph newFactors,
-            Values newValues) {
+            Values newValues,
+            KeyTimestampMap newTimestamps) {
         if (DEBUG)
             System.out.println("CORNER");
         double timestampSec = correspondence.timestampSec;
@@ -163,6 +166,10 @@ public class VisionSLAM {
         newValues.insert(c1, Geometry.toPoint3(corners[1]));
         newValues.insert(c2, Geometry.toPoint3(corners[2]));
         newValues.insert(c3, Geometry.toPoint3(corners[3]));
+        newTimestamps.put(c0, timestampSec);
+        newTimestamps.put(c1, timestampSec);
+        newTimestamps.put(c2, timestampSec);
+        newTimestamps.put(c3, timestampSec);
         double H = size / 2;
         Point3 p0 = new Point3(0, -H, -H);
         Point3 p1 = new Point3(0, H, -H);
@@ -181,11 +188,11 @@ public class VisionSLAM {
     /**
      * Projection associates universal tag corners with the timestamped robot pose.
      */
-    static void projection(
+    private static void projection(
             Correspondence corner,
-            NonlinearFactorGraph newFactors,
-            Values newValues) {
+            NonlinearFactorGraph newFactors) {
         double timestampSec = corner.timestampSec;
+        // the value and timestamp for this key are created later
         Key x = Keys.poseKey(timestampSec);
         Translation2d[] measurement = corner.measurements;
         Transform3d offset = corner.offset;

@@ -37,6 +37,7 @@ import gtsam.KeyVector;
 import gtsam.LevenbergMarquardtParams;
 import gtsam.Marginals;
 import gtsam.Matrix;
+import gtsam.NonlinearFactor;
 import gtsam.NonlinearFactorGraph;
 import gtsam.PlanarGyroFactor;
 import gtsam.PlanarGyroFactor.PlanarGyroBiasFactor;
@@ -139,6 +140,11 @@ public class SLAMEstimator implements StateEstimator {
 
         addInterpolatedFactorsAndValues(timestamps);
 
+        if (DEBUG) {
+            m_newFactors.print("new factors for update");
+            m_newValues.print("new values for update");
+        }
+
         try {
             // throws IndeterminateSystemException
             Result result = m_smoother.update(m_newFactors, m_newValues, m_newTimestamps);
@@ -153,19 +159,19 @@ public class SLAMEstimator implements StateEstimator {
         m_result = m_smoother.calculateEstimate();
 
         if (DEBUG) {
-            // m_result.print("### RESULT");
-            // System.out.println("### show factor errors");
-            // NonlinearFactorGraph factors = m_smoother.getFactors();
-            // // factors.printErrors(m_result, "errors");
-            // for (int i = 0; i < factors.size(); ++i) {
-            // shared_ptr<NonlinearFactor> factor = factors.at(i);
-            // NonlinearFactor f = factor.get();
-            // if (f == null)
-            // continue;
-            // double err = f.error(m_result);
-            // System.out.printf("\n### factor %d err %f\n", i, err);
-            // f.print();
-            // }
+            m_result.print("### RESULT");
+            System.out.println("### show factor errors");
+            NonlinearFactorGraph factors = m_smoother.getFactors();
+            // factors.printErrors(m_result, "errors");
+            for (int i = 0; i < factors.size(); ++i) {
+                shared_ptr<NonlinearFactor> factor = factors.at(i);
+                NonlinearFactor f = factor.get();
+                if (f == null)
+                    continue;
+                double err = f.error(m_result);
+                System.out.printf("\n### factor %d err %f\n", i, err);
+                f.print();
+            }
         }
 
         m_newFactors.resize(0);
@@ -189,14 +195,16 @@ public class SLAMEstimator implements StateEstimator {
 
     /**
      * Add values etc as required for vision factors.
+     * 
+     * @param list of microsecond timestamps
      */
     private void addInterpolatedFactorsAndValues(Collection<Long> timestamps) {
         for (long tus : timestamps) {
             // t is the timestamp required by a vision factor.
 
             // Pose key for timestamp t.
-            Key x = Keys.poseKey(tus);
-            if (m_newValues.exists(x) || m_result.exists(x)) {
+            Key poseKey = Keys.poseKey(tus);
+            if (m_newValues.exists(poseKey) || m_result.exists(poseKey)) {
                 // There's already a value at this time, nothing left to do.
                 continue;
             }
@@ -213,9 +221,9 @@ public class SLAMEstimator implements StateEstimator {
                 // This should only happen for the initial update.
                 // Use zero as the initial value and prior.
                 Pose2 p = new Pose2();
-                m_newValues.insert(x, p);
-                m_newTimestamps.put(x, (double) (tus / 1e6));
-                Priors.posePrior(m_newFactors, x, p);
+                m_newValues.insert(poseKey, p);
+                m_newTimestamps.put(poseKey, (double) (tus / 1e6));
+                Priors.posePrior(m_newFactors, poseKey, p);
                 continue;
             }
             if (noBefore) {
@@ -225,9 +233,9 @@ public class SLAMEstimator implements StateEstimator {
                 long afterUs = after.getKey();
                 Key x1 = Keys.poseKey(afterUs);
                 Pose2 p = m_result.atPose2(x1);
-                m_newValues.insert(x, p);
-                m_newTimestamps.put(x, (double) (tus / 1e6));
-                Priors.posePrior(m_newFactors, x, p);
+                m_newValues.insert(poseKey, p);
+                m_newTimestamps.put(poseKey, (double) (tus / 1e6));
+                Priors.posePrior(m_newFactors, poseKey, p);
                 continue;
             }
             if (noAfter) {
@@ -237,9 +245,9 @@ public class SLAMEstimator implements StateEstimator {
                 long beforeUs = before.getKey();
                 Key x1 = Keys.poseKey(beforeUs);
                 Pose2 p = m_result.atPose2(x1);
-                m_newValues.insert(x, p);
-                m_newTimestamps.put(x, (double) (tus / 1e6));
-                Priors.posePrior(m_newFactors, x, p);
+                m_newValues.insert(poseKey, p);
+                m_newTimestamps.put(poseKey, (double) (tus / 1e6));
+                Priors.posePrior(m_newFactors, poseKey, p);
                 continue;
             }
 
@@ -258,8 +266,8 @@ public class SLAMEstimator implements StateEstimator {
             Pose2 p0 = m_result.atPose2(x0);
             Pose2 p1 = m_result.atPose2(x1);
             Pose2 p = Geometry.interpolate(p0, p1, s);
-            m_newValues.insert(x, p);
-            m_newTimestamps.put(x, (double) (tus / 1e6));
+            m_newValues.insert(poseKey, p);
+            m_newTimestamps.put(poseKey, (double) (tus / 1e6));
 
             // Interpolated measurement for this timestamp
             OdoGyroMeasurement lerp = m_measurements.get(tus);
@@ -268,9 +276,9 @@ public class SLAMEstimator implements StateEstimator {
 
             // Odometry factors using the interpolated measurement.
             m_newFactors.add(m_odometry.getOdometryFactor(m_kinematics,
-                    x0, x, m0.odo(), lerp.odo()));
+                    x0, poseKey, m0.odo(), lerp.odo()));
             m_newFactors.add(m_odometry.getOdometryFactor(m_kinematics,
-                    x, x1, lerp.odo(), m1.odo()));
+                    poseKey, x1, lerp.odo(), m1.odo()));
 
             // Add new bias value, which is used by the factors below.
             Key b = Keys.biasKey(tus);
@@ -288,9 +296,9 @@ public class SLAMEstimator implements StateEstimator {
             Rot2 dr0 = new Rot2(lerp.gyro().minus(m0.gyro()).getRadians());
             Rot2 dr1 = new Rot2(m1.gyro().minus(lerp.gyro()).getRadians());
             m_newFactors.add(PlanarGyroFactor.FromRotation(
-                    x0, x, b0, m_params, dr0, dtUs0));
+                    x0, poseKey, b0, m_params, dr0, dtUs0));
             m_newFactors.add(PlanarGyroFactor.FromRotation(
-                    x, x1, b, m_params, dr1, dtUs1));
+                    poseKey, x1, b, m_params, dr1, dtUs1));
 
             // Interpolate gyro bias factors.
             m_newFactors.add(PlanarGyroBiasFactor.makeSharedPlanarGyroBiasFactor(

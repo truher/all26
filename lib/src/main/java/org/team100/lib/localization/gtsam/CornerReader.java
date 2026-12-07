@@ -35,6 +35,7 @@ public class CornerReader implements CornerSource {
         m_reader.truncate();
     }
 
+    /** List of seen tags. */
     public List<Correspondence> readAll() {
         List<CameraReader.Record<BlipWithCorners>> records = m_reader.getRecords();
         if (DEBUG)

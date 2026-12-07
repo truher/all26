@@ -31,7 +31,7 @@ import org.wpilib.util.struct.StructBuffer;
  * awhile.
  */
 public class Targets {
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = false;
 
     public record TargetMeasurement(double timestamp, Translation2d location) {
     }

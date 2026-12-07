@@ -14,7 +14,6 @@ import org.team100.lib.camera.Offset;
 import org.team100.lib.geometry.se2.VelocitySE2;
 import org.team100.lib.localization.ImmutableSwerveHistory;
 import org.team100.lib.localization.map.FieldTag100;
-import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.TestLoggerFactory;
 import org.team100.lib.logging.primitive.TestPrimitiveLogger;
@@ -85,7 +84,6 @@ public class SLAMEstimatorTest {
         vision = List.of();
         SLAMEstimator estimator = new SLAMEstimator(
                 log,
-                new FieldTagMap(),
                 0,
                 () -> yaw,
                 () -> positions,
@@ -110,7 +108,6 @@ public class SLAMEstimatorTest {
         vision = List.of();
         SLAMEstimator estimator = new SLAMEstimator(
                 log,
-                new FieldTagMap(),
                 0,
                 () -> yaw,
                 () -> positions,
@@ -135,7 +132,6 @@ public class SLAMEstimatorTest {
         vision = List.of();
         SLAMEstimator estimator = new SLAMEstimator(
                 log,
-                new FieldTagMap(),
                 0,
                 () -> yaw,
                 () -> positions,
@@ -164,7 +160,6 @@ public class SLAMEstimatorTest {
         vision = List.of();
         SLAMEstimator estimator = new SLAMEstimator(
                 log,
-                new FieldTagMap(),
                 0,
                 () -> yaw,
                 () -> positions,
@@ -234,10 +229,9 @@ public class SLAMEstimatorTest {
                 landmark);
 
         // Put the tag in the map so that we'll find it later.
-        FieldTagMap map = new FieldTagMap(Map.of(0, tag), 1, 1);
+        // FieldTagMap map = new FieldTagMap(Map.of(0, tag), 1, 1);
         SLAMEstimator estimator = new SLAMEstimator(
                 log,
-                map,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -285,19 +279,19 @@ public class SLAMEstimatorTest {
         state = h.get(0.00);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity());
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.270, 0.499), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.272, 0.501), state.noise());
         state = h.get(0.01);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.01);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.270, 0.499), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.272, 0.501), state.noise());
         state = h.get(0.02);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.01);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.270, 0.499), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.272, 0.501), state.noise());
         state = h.get(0.04);
         TestUtil.verify(new Pose2d(0, 0, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity(), 0.01);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.270, 0.499), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.272, 0.501), state.noise());
 
         if (DEBUG)
             estimator.dump();
@@ -335,10 +329,9 @@ public class SLAMEstimatorTest {
                 new Pose3d(1, 0, 0, new Rotation3d(0, 0, Math.PI)),
                 landmark);
 
-        FieldTagMap map = new FieldTagMap(Map.of(0, tag), 1, 1);
+        // FieldTagMap map = new FieldTagMap(Map.of(0, tag), 1, 1);
         SLAMEstimator estimator = new SLAMEstimator(
                 log,
-                map,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -385,21 +378,21 @@ public class SLAMEstimatorTest {
         h = estimator.update(0.04);
 
         state = h.get(0.00);
-        TestUtil.verify(new Pose2d(0, 0.5,  Rotation2d.ZERO), state.pose());
+        TestUtil.verify(new Pose2d(0, 0.5, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0, 0, 0), state.velocity());
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.116, 0.136), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.116, 0.137), state.noise());
         state = h.get(0.01);
-        TestUtil.verify(new Pose2d(0, 0.5,  Rotation2d.ZERO), state.pose());
+        TestUtil.verify(new Pose2d(0, 0.5, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.008);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.116, 0.136), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.116, 0.137), state.noise());
         state = h.get(0.02);
-        TestUtil.verify(new Pose2d(0, 0.5,  Rotation2d.ZERO), state.pose());
+        TestUtil.verify(new Pose2d(0, 0.5, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.008);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.116, 0.136), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.116, 0.137), state.noise());
         state = h.get(0.04);
-        TestUtil.verify(new Pose2d(0, 0.5,  Rotation2d.ZERO), state.pose());
+        TestUtil.verify(new Pose2d(0, 0.5, Rotation2d.ZERO), state.pose());
         TestUtil.verify(new VelocitySE2(0.000, 0.000, 0.000), state.velocity(), 0.008);
-        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.116, 0.136), state.noise());
+        TestUtil.verify(IsotropicNoiseSE2.fromStdDev(0.116, 0.137), state.noise());
         if (DEBUG)
             estimator.dump();
 

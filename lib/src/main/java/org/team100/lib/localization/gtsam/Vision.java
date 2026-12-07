@@ -58,7 +58,7 @@ public class Vision {
         Set<Long> timestamps = new TreeSet<>();
         for (Correspondence corner : corners) {
             projection(corner, newFactors, newValues, newTimestamps);
-            timestamps.add((long) (corner.timestamp * 1e6));
+            timestamps.add((long) (corner.timestampSec * 1e6));
         }
         return timestamps;
     }
@@ -69,7 +69,7 @@ public class Vision {
             NonlinearFactorGraph newFactors,
             Values newValues,
             KeyTimestampMap newTimestamps) {
-        double timestamp = corner.timestamp;
+        double timestamp = corner.timestampSec;
         Key x = Keys.poseKey(timestamp);
         Translation3d[] landmark = corner.landmarks;
         Translation2d[] measurement = corner.measurements;

@@ -13,7 +13,7 @@ import org.wpilib.math.geometry.Translation3d;
  * some camera parameters.
  */
 public class Correspondence {
-    public final double timestamp;
+    public final double timestampSec;
     public final FieldTag100 tag;
     public final Translation3d[] landmarks;
     public final Translation2d[] measurements;
@@ -42,7 +42,7 @@ public class Correspondence {
             throw new IllegalArgumentException();
         if (measurements.length != 4)
             throw new IllegalArgumentException();
-        this.timestamp = timestamp;
+        this.timestampSec = timestamp;
         this.tag = tag;
         this.landmarks = landmarks;
         this.measurements = measurements;

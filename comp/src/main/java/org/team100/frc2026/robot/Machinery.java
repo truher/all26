@@ -142,7 +142,6 @@ public class Machinery implements AutoCloseable {
                 gyro.bias_noise());
         SLAMEstimator slamEstimate = new SLAMEstimator(
                 driveLog,
-                layout,
                 Takt.get(),
                 gyro::getYawNWU,
                 swerveLocal::positions,

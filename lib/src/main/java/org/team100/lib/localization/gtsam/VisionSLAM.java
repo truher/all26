@@ -23,8 +23,8 @@ import gtsam.PriorFactor;
 import gtsam.Values;
 import gtsam.Vector;
 import gtsam.Vector2;
+import gtsam.Vector3;
 import gtsam.shared_ptr;
-import gtsam.noiseModel.Constrained;
 import gtsam.noiseModel.Diagonal;
 
 /**
@@ -37,21 +37,43 @@ import gtsam.noiseModel.Diagonal;
  * 
  * It could be better in all respects, so we should try it and see.
  * 
+ * Initially I tried using values without timestamps, but that creates
+ * ever-larger LinearContainerFactors, and is clearly not what you're supposed
+ * to do. So instead, we add landmarks when they're seen, and let the smoother
+ * age them out.
+ * 
+ * To make them easy to read, we segment the key
+ * 
+ * * one letter describing what it is (e.g. "x" == robot pose)
+ * * N digits of "time", e.g.
+ * * four digits of "id"
+ * 
+ * examples:
+ * 
+ * * x149403055263000 = robot at time t
+ * * t149403055263010 = tag 1 at time t
+ * * c149403055263013 = tag 1, corner 3, time t
+ * 
  * The graph architecture is as follows:
  * 
- * * each tag center is a variable Pose3, T(n) where n is the tag id
+ * * each seen tag center is a timestamped variable Pose3
  * 
- * * each tag center has a prior, tight in (x and y) and loose in (z)
+ * * each tag center has a prior factor, tight in (x and y) and loose in (z)
  * 
- * * each tag corner is a variable Point3, C(4n+i)
+ * * each tag corner is a timestamped variable Point3
  * 
  * * each tag corner has a very tight pose-to-point factor from the tag.
  * 
  * * each tag corner is used by the robot pose projection factors
  * 
+ * * robot pose value is x(t)
+ * 
+ * So there's nothing that really pushes the tag position to be smooth, other
+ * than the prior.
+ * 
  */
 public class VisionSLAM {
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = false;
 
     /**
      * Noise in the tag position varies by dimension.
@@ -65,10 +87,10 @@ public class VisionSLAM {
     /**
      * Noise in the tag-to-corner factor is very low, about 0.001 meters.
      */
-    // static final shared_ptr<Diagonal> CORNER_NOISE = Diagonal.Sigmas(
-    // new Vector3(0.001, 0.001, 0.001));
+    static final shared_ptr<Diagonal> CORNER_NOISE = Diagonal.Sigmas(
+            new Vector3(0.001, 0.001, 0.001));
     // Try completely constrained.
-    static final shared_ptr<Constrained> CORNER_NOISE = Constrained.All(3);
+    // static final shared_ptr<Constrained> CORNER_NOISE = Constrained.All(3);
     /**
      * Pixel noise is like two pixels, a little more on the edges.
      * TODO: add noise near the edges.
@@ -87,12 +109,14 @@ public class VisionSLAM {
             Values newValues,
             KeyTimestampMap newTimestamps) {
         if (DEBUG)
-            System.out.println("VISION");
+            System.out.printf("VISION tags seen: %d\n", corners.size());
         // Accumulate unique timestamps since they can be repeated.
         Set<Long> timestamps = new TreeSet<>();
-        for (Correspondence corner : corners) {
-            projection(corner, newFactors, newValues, newTimestamps);
-            timestamps.add((long) (corner.timestamp * 1e6));
+        for (Correspondence correspondence : corners) {
+            tag(correspondence, newFactors, newValues);
+            corner(correspondence, newFactors, newValues);
+            projection(correspondence, newFactors, newValues);
+            timestamps.add((long) (correspondence.timestampSec * 1e6));
         }
         return timestamps;
     }
@@ -102,12 +126,14 @@ public class VisionSLAM {
      * smoother.
      */
     static void tag(
-            FieldTag100 tag,
+            Correspondence correspondence,
             NonlinearFactorGraph newFactors,
             Values newValues) {
         if (DEBUG)
             System.out.println("TAG");
-        Key tagKey = Keys.tagKey(tag.getID());
+        double timestampSec = correspondence.timestampSec;
+        FieldTag100 tag = correspondence.tag;
+        Key tagKey = Keys.tagKey(timestampSec, tag.getID());
         Pose3 prior = Geometry.toPose3(tag.getPose());
         newFactors.add(PriorFactor.PriorFactorPose3(
                 tagKey, prior, TAG_NOISE));
@@ -119,17 +145,19 @@ public class VisionSLAM {
      * should be added one time to each new smoother.
      */
     static void corner(
-            FieldTag100 tag,
+            Correspondence correspondence,
             NonlinearFactorGraph newFactors,
             Values newValues) {
         if (DEBUG)
             System.out.println("CORNER");
-        Key tagKey = Keys.tagKey(tag.getID());
+        double timestampSec = correspondence.timestampSec;
+        FieldTag100 tag = correspondence.tag;
+        Key tagKey = Keys.tagKey(timestampSec, tag.getID());
         double size = tag.size();
-        Key c0 = Keys.cornerKey(tag.getID(), 0);
-        Key c1 = Keys.cornerKey(tag.getID(), 1);
-        Key c2 = Keys.cornerKey(tag.getID(), 2);
-        Key c3 = Keys.cornerKey(tag.getID(), 3);
+        Key c0 = Keys.cornerKey(timestampSec, tag.getID(), 0);
+        Key c1 = Keys.cornerKey(timestampSec, tag.getID(), 1);
+        Key c2 = Keys.cornerKey(timestampSec, tag.getID(), 2);
+        Key c3 = Keys.cornerKey(timestampSec, tag.getID(), 3);
         Translation3d[] corners = tag.corners();
         newValues.insert(c0, Geometry.toPoint3(corners[0]));
         newValues.insert(c1, Geometry.toPoint3(corners[1]));
@@ -156,16 +184,15 @@ public class VisionSLAM {
     static void projection(
             Correspondence corner,
             NonlinearFactorGraph newFactors,
-            Values newValues,
-            KeyTimestampMap newTimestamps) {
-        double timestamp = corner.timestamp;
-        Key x = Keys.poseKey(timestamp);
+            Values newValues) {
+        double timestampSec = corner.timestampSec;
+        Key x = Keys.poseKey(timestampSec);
         Translation2d[] measurement = corner.measurements;
         Transform3d offset = corner.offset;
         Intrinsic intrinsic = corner.intrinsic;
         Distortion distortion = corner.distortion;
         for (int i = 0; i < 4; ++i) {
-            Key c = Keys.cornerKey(corner.tag.getID(), i);
+            Key c = Keys.cornerKey(timestampSec, corner.tag.getID(), i);
             newFactors.add(PlanarProjectionFactor2.newPlanarProjectionFactor2(
                     x,
                     c,

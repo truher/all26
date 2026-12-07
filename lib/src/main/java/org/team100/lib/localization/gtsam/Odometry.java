@@ -30,6 +30,7 @@ import gtsam.shared_ptr;
 import gtsam.noiseModel.Diagonal;
 
 public class Odometry {
+    private static final boolean DEBUG = false;
     /**
      * Override uncertainty with a very high number,
      * to force the pose estimator to ignore odometry
@@ -153,6 +154,9 @@ public class Odometry {
         Key x0 = Keys.poseKey(t0us);
         Key b0 = Keys.biasKey(t0us);
 
+        if (DEBUG)
+            System.out.printf("x0 %s x1 %s\n", x0.toString(), x1.toString());
+
         // Previous estimates
         Pose2 pose0 = m_result.atPose2(x0);
         double bias0 = m_result.atDouble(b0);
@@ -176,6 +180,8 @@ public class Odometry {
         // Factor linking the previous yaw to the new yaw.
         Rot2 dr = new Rot2(yaw1.minus(m0.gyro()).getRadians());
         double dt = (t1us - t0us) / 1e6;
+        if (DEBUG)
+            System.out.printf("ODO DT (sec) = %f\n", dt);
         factors.add(PlanarGyroFactor.FromRotation(x0, x1, b0, m_params, dr, dt));
         factors.add(PlanarGyroBiasFactor.makeSharedPlanarGyroBiasFactor(
                 b0, b1, m_params));

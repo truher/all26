@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.NoSuchElementException;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 
@@ -12,8 +13,6 @@ import org.team100.lib.geometry.se2.VelocitySE2;
 import org.team100.lib.localization.ImmutableSwerveHistory;
 import org.team100.lib.localization.OdoGyroMeasurement;
 import org.team100.lib.localization.StateEstimator;
-import org.team100.lib.localization.map.FieldTag100;
-import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.LoggerFactory.DoubleLogger;
@@ -38,7 +37,6 @@ import gtsam.KeyVector;
 import gtsam.LevenbergMarquardtParams;
 import gtsam.Marginals;
 import gtsam.Matrix;
-import gtsam.NonlinearFactor;
 import gtsam.NonlinearFactorGraph;
 import gtsam.PlanarGyroFactor;
 import gtsam.PlanarGyroFactor.PlanarGyroBiasFactor;
@@ -64,7 +62,6 @@ public class SLAMEstimator implements StateEstimator {
     private static final double LAG_SECONDS = 0.2;
     private static final long LAG_US = (long) (LAG_SECONDS * 1e6);
 
-    private final FieldTagMap m_map;
     private final Supplier<Rotation2d> m_gyro;
     private final Supplier<SwerveModulePositions> m_positions;
     private final CornerSource m_vision;
@@ -89,7 +86,6 @@ public class SLAMEstimator implements StateEstimator {
 
     public SLAMEstimator(
             LoggerFactory parent,
-            FieldTagMap map,
             double initialTimestamp,
             Supplier<Rotation2d> gyro,
             Supplier<SwerveModulePositions> positions,
@@ -100,7 +96,6 @@ public class SLAMEstimator implements StateEstimator {
         LoggerFactory log = parent.type(this);
         m_log_gyro_bias = log.doubleLogger(Level.TRACE, "gyro bias");
         m_log_iterations = log.longLogger(Level.TRACE, "iterations");
-        m_map = map;
         m_gyro = gyro;
         m_positions = positions;
         m_vision = vision;
@@ -126,6 +121,7 @@ public class SLAMEstimator implements StateEstimator {
 
     @Override
     public ImmutableSwerveHistory update(double timestamp) {
+
         Key x1 = Keys.poseKey(timestamp);
         if (m_result.exists(x1)) {
             // skip duplicate
@@ -138,18 +134,12 @@ public class SLAMEstimator implements StateEstimator {
                 m_result, m_params, timestamp, m_measurements,
                 m_newFactors, m_newValues, m_newTimestamps);
 
-        // Vision factors.
         Collection<Long> timestamps = VisionSLAM.vision(
                 m_result, m_vision.read(), m_newFactors, m_newValues, m_newTimestamps);
 
-        // Interpolated odometry required by vision factors.
         addInterpolatedFactorsAndValues(timestamps);
 
         try {
-            if (DEBUG) {
-                System.out.println("update");
-                m_newFactors.print("new factors");
-            }
             // throws IndeterminateSystemException
             Result result = m_smoother.update(m_newFactors, m_newValues, m_newTimestamps);
             m_log_iterations.log(result::getIterations);
@@ -163,23 +153,26 @@ public class SLAMEstimator implements StateEstimator {
         m_result = m_smoother.calculateEstimate();
 
         if (DEBUG) {
-            System.out.println("### show factor errors");
-            NonlinearFactorGraph factors = m_smoother.getFactors();
-            // factors.printErrors(m_result, "errors");
-            for (int i = 0; i < factors.size(); ++i) {
-                shared_ptr<NonlinearFactor> factor = factors.at(i);
-                NonlinearFactor f = factor.get();
-                if (f == null)
-                    continue;
-                double err = f.error(m_result);
-                System.out.printf("\n### factor %d err %f\n", i, err);
-                f.print();
-            }
+            // m_result.print("### RESULT");
+            // System.out.println("### show factor errors");
+            // NonlinearFactorGraph factors = m_smoother.getFactors();
+            // // factors.printErrors(m_result, "errors");
+            // for (int i = 0; i < factors.size(); ++i) {
+            // shared_ptr<NonlinearFactor> factor = factors.at(i);
+            // NonlinearFactor f = factor.get();
+            // if (f == null)
+            // continue;
+            // double err = f.error(m_result);
+            // System.out.printf("\n### factor %d err %f\n", i, err);
+            // f.print();
+            // }
         }
 
         m_newFactors.resize(0);
         m_newValues.clear();
         m_newTimestamps.clear();
+
+        System.out.flush();
 
         return immutableCopy();
     }
@@ -333,6 +326,8 @@ public class SLAMEstimator implements StateEstimator {
                             // zero velocity here, fixed below.
                             StateSE2 state = new StateSE2(meanPose2d);
                             // throws NoSuchElementException but it should never happen.
+                            // also throws if indeterminate, in that case we should
+                            // do something intelligent.
                             Matrix cov = marginals.marginalCovariance(key);
                             Vector stdev = cov.diagonal_cwiseSqrt();
                             IsotropicNoiseSE2 noise = IsotropicNoiseSE2.fromStdDev(
@@ -389,6 +384,8 @@ public class SLAMEstimator implements StateEstimator {
 
         } catch (IndeterminateSystemException e) {
             System.out.printf("*** WARNING: IndeterminateSystemException %s", e);
+        } catch (NoSuchElementException e) {
+            System.out.printf("*** WARNING: NoSuchElementException (or other exception) %s", e);
         }
 
         // This should never happen.
@@ -425,12 +422,6 @@ public class SLAMEstimator implements StateEstimator {
         m_newValues = new Values();
         m_newTimestamps = new FixedLagSmoother.KeyTimestampMap();
 
-        // these tag factors are not timestamped, so they're never marginalized.
-        for (FieldTag100 tag : m_map.all()) {
-            VisionSLAM.tag(tag, m_newFactors, m_newValues);
-            VisionSLAM.corner(tag, m_newFactors, m_newValues);
-        }
-
         Key x0 = Keys.poseKey(timestamp);
         Key b0 = Keys.biasKey(timestamp);
 
@@ -451,6 +442,8 @@ public class SLAMEstimator implements StateEstimator {
         m_smoother.update(m_newFactors, m_newValues, m_newTimestamps);
 
         m_result = m_smoother.calculateEstimate();
+        if (DEBUG)
+            m_result.print("RESET RESULT");
         m_newFactors.resize(0);
         m_newValues.clear();
         m_newTimestamps.clear();

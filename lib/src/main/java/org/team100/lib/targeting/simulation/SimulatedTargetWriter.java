@@ -33,7 +33,7 @@ import org.wpilib.networktables.StructArrayPublisher;
  * Self-updates through Cache.
  */
 public class SimulatedTargetWriter {
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = false;
 
     // camera frame is from 85 ms ago
     private static final double DELAY = 0.085;

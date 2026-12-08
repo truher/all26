@@ -122,8 +122,9 @@ public class GtsamOffsetSolver {
                 Translation3d li = m_landmarks[cornerIndex];
                 Point3 landmark = new Point3(li.getX(), li.getY(), li.getZ());
                 Point2 measured = new Point2(corners[2 * cornerIndex], corners[2 * cornerIndex + 1]);
+                Pose3 bTc = new Pose3();
                 graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
-                        m_poseKey, landmark, measured, K, m_pixelNoise, false));
+                        m_poseKey, landmark, measured, bTc, K, m_pixelNoise, false));
                 n++;
             }
         }

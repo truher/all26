@@ -213,32 +213,33 @@ public class OffsetTest {
 
     // when the camera is still, each frame really is the same.
     private void addFrame(
-            Key pose0,
+            Key wTb,
             shared_ptr<Cal3DS2> K,
             shared_ptr<Isotropic> px_noise,
             NonlinearFactorGraph graph,
             Translation3d[] landmarks,
             double[] corners) {
+        Pose3 bTc = new Pose3();
         Translation3d l0 = landmarks[0];
-        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
-                pose0, new Point3(l0.getX(), l0.getY(), l0.getZ()),
-                new Point2(corners[0], corners[1]),
-                K, px_noise, false));
         Translation3d l1 = landmarks[1];
-        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
-                pose0, new Point3(l1.getX(), l1.getY(), l1.getZ()),
-                new Point2(corners[2], corners[3]),
-                K, px_noise, false));
         Translation3d l2 = landmarks[2];
-        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
-                pose0, new Point3(l2.getX(), l2.getY(), l2.getZ()),
-                new Point2(corners[4], corners[5]),
-                K, px_noise, false));
         Translation3d l3 = landmarks[3];
+        Point3 p0 = new Point3(l0.getX(), l0.getY(), l0.getZ());
+        Point3 p1 = new Point3(l1.getX(), l1.getY(), l1.getZ());
+        Point3 p2 = new Point3(l2.getX(), l2.getY(), l2.getZ());
+        Point3 p3 = new Point3(l3.getX(), l3.getY(), l3.getZ());
+        Point2 m0 = new Point2(corners[0], corners[1]);
+        Point2 m1 = new Point2(corners[2], corners[3]);
+        Point2 m2 = new Point2(corners[4], corners[5]);
+        Point2 m3 = new Point2(corners[6], corners[7]);
         graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
-                pose0, new Point3(l3.getX(), l3.getY(), l3.getZ()),
-                new Point2(corners[6], corners[7]),
-                K, px_noise, false));
+                wTb, p0, m0, bTc, K, px_noise, false));
+        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
+                wTb, p1, m1, bTc, K, px_noise, false));
+        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
+                wTb, p2, m2, bTc, K, px_noise, false));
+        graph.add(GenericProjectionFactor3.GenericProjectionFactor3Cal3DS2(
+                wTb, p3, m3, bTc, K, px_noise, false));
     }
 
 }

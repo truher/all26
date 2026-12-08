@@ -83,7 +83,7 @@ public class SLAMEstimatorTest {
         positions = SwerveModulePositions.ZERO;
         vision = List.of();
         SLAMEstimator estimator = new SLAMEstimator(
-                log,
+                log,log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -107,7 +107,7 @@ public class SLAMEstimatorTest {
         positions = SwerveModulePositions.ZERO;
         vision = List.of();
         SLAMEstimator estimator = new SLAMEstimator(
-                log,
+                log,log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -131,7 +131,7 @@ public class SLAMEstimatorTest {
         positions = SwerveModulePositions.ZERO;
         vision = List.of();
         SLAMEstimator estimator = new SLAMEstimator(
-                log,
+                log,log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -159,7 +159,7 @@ public class SLAMEstimatorTest {
         positions = SwerveModulePositions.ZERO;
         vision = List.of();
         SLAMEstimator estimator = new SLAMEstimator(
-                log,
+                log,log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -231,7 +231,7 @@ public class SLAMEstimatorTest {
         // Put the tag in the map so that we'll find it later.
         // FieldTagMap map = new FieldTagMap(Map.of(0, tag), 1, 1);
         SLAMEstimator estimator = new SLAMEstimator(
-                log,
+                log,log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -331,7 +331,7 @@ public class SLAMEstimatorTest {
 
         // FieldTagMap map = new FieldTagMap(Map.of(0, tag), 1, 1);
         SLAMEstimator estimator = new SLAMEstimator(
-                log,
+                log,log,
                 0,
                 () -> yaw,
                 () -> positions,

@@ -83,6 +83,7 @@ public class GtsamStateEstimator implements StateEstimator {
     private shared_ptr<PlanarGyroParams> m_params;
     private final DoubleLogger m_log_gyro_bias;
     private final LongLogger m_log_iterations;
+    private final DoubleLogger m_log_et;
 
     // these are not final because reset() makes new ones.
     private BatchFixedLagSmoother m_smoother;
@@ -104,6 +105,7 @@ public class GtsamStateEstimator implements StateEstimator {
         LoggerFactory log = parent.type(this);
         m_log_gyro_bias = log.doubleLogger(Level.TRACE, "gyro bias");
         m_log_iterations = log.longLogger(Level.TRACE, "iterations");
+        m_log_et = log.doubleLogger(Level.COMP, "elapsed time");
         m_gyro = gyro;
         m_positions = positions;
         m_vision = vision;
@@ -136,6 +138,7 @@ public class GtsamStateEstimator implements StateEstimator {
                 System.out.printf("duplicate key: %s\n", x1);
             return immutableCopy();
         }
+        long t0 = System.nanoTime();
 
         m_odometry.odoGyro(
                 m_result, m_params, timestamp, m_measurements,
@@ -148,13 +151,16 @@ public class GtsamStateEstimator implements StateEstimator {
         // Interpolated odometry required by vision factors.
         addInterpolatedFactorsAndValues(timestamps);
 
+        GtsamUtil.dedupe(m_newValues, m_result);
+
         try {
             if (DEBUG) {
                 System.out.println("update");
                 m_newFactors.print("new factors");
             }
-            // throws IndeterminateSystemException
+
             Result result = m_smoother.update(m_newFactors, m_newValues, m_newTimestamps);
+
             m_log_iterations.log(result::getIterations);
 
         } catch (IndeterminateSystemException e) {
@@ -183,7 +189,8 @@ public class GtsamStateEstimator implements StateEstimator {
         m_newFactors.resize(0);
         m_newValues.clear();
         m_newTimestamps.clear();
-
+        long t1 = System.nanoTime();
+        m_log_et.log(() -> (double) (t1 - t0) / 1e9);
         return immutableCopy();
     }
 
@@ -444,8 +451,11 @@ public class GtsamStateEstimator implements StateEstimator {
         m_newValues.insert(b0, 0);
         m_newTimestamps.put(b0, timestamp);
 
-        // throws IndeterminateSystemEquation but it should never happen.
-        m_smoother.update(m_newFactors, m_newValues, m_newTimestamps);
+        try {
+            m_smoother.update(m_newFactors, m_newValues, m_newTimestamps);
+        } catch (IndeterminateSystemException e) {
+            // this should never happen.
+        }
 
         m_result = m_smoother.calculateEstimate();
         m_newFactors.resize(0);

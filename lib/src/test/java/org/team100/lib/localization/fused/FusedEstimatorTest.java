@@ -91,6 +91,7 @@ public class FusedEstimatorTest {
                 false);
         NudgingVisionEstimator visionEstimate = new NudgingVisionEstimator(log);
         FusedEstimator estimator = new FusedEstimator(
+                log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -124,6 +125,7 @@ public class FusedEstimatorTest {
         positions = SwerveModulePositions.ZERO;
         vision = List.of();
         FusedEstimator estimate = new FusedEstimator(
+                log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -214,6 +216,7 @@ public class FusedEstimatorTest {
         vision = List.of();
 
         FusedEstimator estimator = new FusedEstimator(
+                log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -273,6 +276,7 @@ public class FusedEstimatorTest {
         vision = List.of();
 
         FusedEstimator estimator = new FusedEstimator(
+                log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -327,6 +331,7 @@ public class FusedEstimatorTest {
         vision = List.of();
 
         FusedEstimator estimator = new FusedEstimator(
+                log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -390,6 +395,7 @@ public class FusedEstimatorTest {
         vision = List.of();
 
         FusedEstimator estimator = new FusedEstimator(
+                log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -538,6 +544,7 @@ public class FusedEstimatorTest {
         vision = List.of();
 
         FusedEstimator estimator = new FusedEstimator(
+                log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -674,6 +681,7 @@ public class FusedEstimatorTest {
         vision = List.of();
 
         FusedEstimator estimator = new FusedEstimator(
+                log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -740,6 +748,7 @@ public class FusedEstimatorTest {
         vision = List.of();
 
         FusedEstimator estimator = new FusedEstimator(
+                log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -807,6 +816,7 @@ public class FusedEstimatorTest {
         vision = List.of();
 
         FusedEstimator estimator = new FusedEstimator(
+                log,
                 0,
                 () -> yaw,
                 () -> positions,
@@ -876,6 +886,7 @@ public class FusedEstimatorTest {
         vision = List.of();
 
         FusedEstimator estimator = new FusedEstimator(
+                log,
                 0,
                 () -> yaw,
                 () -> positions,

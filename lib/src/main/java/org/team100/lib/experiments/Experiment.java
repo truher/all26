@@ -107,7 +107,11 @@ public enum Experiment {
     /**
      * Publish simulated calibration targets orbiting the robot pose.
      */
-    OrbitCalibration("Orbit Calibration");
+    OrbitCalibration("Orbit Calibration"),
+    /**
+     * Publish *only* a single simulated tag, with an arbtrary pose.
+     */
+    SimulateHandheldTag("Simulate Handheld Tag");
 
     /** Show this at startup */
     public final String description;

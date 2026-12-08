@@ -13,6 +13,9 @@ import org.team100.lib.localization.ImmutableSwerveHistory;
 import org.team100.lib.localization.LocalizerEstimate;
 import org.team100.lib.localization.OdoGyroMeasurement;
 import org.team100.lib.localization.StateEstimator;
+import org.team100.lib.logging.Level;
+import org.team100.lib.logging.LoggerFactory;
+import org.team100.lib.logging.LoggerFactory.DoubleLogger;
 import org.team100.lib.state.StateSE2;
 import org.team100.lib.subsystems.swerve.module.state.SwerveModulePositions;
 import org.team100.lib.uncertainty.IsotropicNoiseSE2;
@@ -37,6 +40,8 @@ public class FusedEstimator implements StateEstimator {
     private static final boolean DEBUG = false;
     private static final double DT = TimedRobot100.LOOP_PERIOD_S;
 
+    private final DoubleLogger m_log_et;
+
     private final Supplier<Rotation2d> m_gyro;
     private final Supplier<SwerveModulePositions> m_positions;
     private final VisionMeasurementSource m_vision;
@@ -48,12 +53,17 @@ public class FusedEstimator implements StateEstimator {
     private final TimeInterpolatableBuffer100<LocalizerEstimate> m_estimates;
 
     public FusedEstimator(
+            LoggerFactory parent,
             double initialTimestamp,
             Supplier<Rotation2d> gyro,
             Supplier<SwerveModulePositions> positions,
             VisionMeasurementSource vision,
             OdometryEstimator odometryEstimate,
             NudgingVisionEstimator visionEstimate) {
+        LoggerFactory log = parent.type(this);
+
+        m_log_et = log.doubleLogger(Level.COMP, "elapsed time");
+
         m_gyro = gyro;
         m_positions = positions;
         m_vision = vision;
@@ -141,8 +151,11 @@ public class FusedEstimator implements StateEstimator {
 
     @Override
     public ImmutableSwerveHistory update(double timestamp) {
+        long t0 = System.nanoTime();
         odoGyro(timestamp);
         vision();
+        long t1 = System.nanoTime();
+        m_log_et.log(() -> (double) (t1 - t0) / 1e9);
         return immutableCopy();
     }
 

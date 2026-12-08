@@ -74,6 +74,7 @@ class DriveWithTrajectoryListFunctionTest implements Timeless {
                 false);
         NudgingVisionEstimator visionEstimate = new NudgingVisionEstimator(logger);
         FusedEstimator estimate = new FusedEstimator(
+                logger,
                 Takt.get(),
                 gyro::getYawNWU,
                 swerveLocal::positions,

@@ -12,9 +12,12 @@ import org.team100.frc2026.subsystems.IntakeExtend;
 import org.team100.frc2026.subsystems.Shooter;
 import org.team100.frc2026.targeting.Targeter;
 import org.team100.lib.camera.CameraVisualizer;
+import org.team100.lib.camera.HandheldTag;
 import org.team100.lib.camera.OrbitingCalibrationTarget;
 import org.team100.lib.coherence.Takt;
 import org.team100.lib.config.CurrentLimit;
+import org.team100.lib.experiments.Experiment;
+import org.team100.lib.experiments.Experiments;
 import org.team100.lib.geometry.se2.VelocitySE2;
 import org.team100.lib.indicator.Beeper;
 import org.team100.lib.localization.StateEstimator;
@@ -125,6 +128,7 @@ public class Machinery implements AutoCloseable {
                 false);
         NudgingVisionEstimator visionEstimate = new NudgingVisionEstimator(driveLog);
         FusedEstimator fusedEstimate = new FusedEstimator(
+                driveLog,
                 Takt.get(),
                 gyro::getYawNWU,
                 swerveLocal::positions,
@@ -142,6 +146,7 @@ public class Machinery implements AutoCloseable {
                 gyro.bias_noise());
         SLAMEstimator slamEstimate = new SLAMEstimator(
                 driveLog,
+                fieldLogger,
                 Takt.get(),
                 gyro::getYawNWU,
                 swerveLocal::positions,
@@ -211,8 +216,14 @@ public class Machinery implements AutoCloseable {
         if (RobotBase.isSimulation()) {
             m_groundTruth = new GroundTruth(m_swerveKinodynamics, m_modules);
             new RobotPoseVisualization(fieldLogger, m_groundTruth::get, "ground truth");
+            HandheldTag handheldTag = new HandheldTag();
             OrbitingCalibrationTarget orbiting = new OrbitingCalibrationTarget(m_groundTruth::get);
-            Supplier<Iterable<FieldTag100>> alltags = () -> IterUtil.concat(layout.all(), orbiting.get());
+            Supplier<Iterable<FieldTag100>> alltags = () -> {
+                if (Experiments.INSTANCE.enabled(Experiment.SimulateHandheldTag)) {
+                    return handheldTag.get();
+                }
+                return IterUtil.concat(layout.all(), orbiting.get());
+            };
             SimulatedTagCornerDetector.get(alltags, m_groundTruth::get);
             SimulatedTargetWriter.get(symmetry, m_groundTruth::get);
             new StateError(logger, m_groundTruth::get, () -> m_drive.getState(Takt.get()));

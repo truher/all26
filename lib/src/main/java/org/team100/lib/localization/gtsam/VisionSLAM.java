@@ -113,10 +113,21 @@ public class VisionSLAM {
         // Accumulate unique timestamps since they can be repeated.
         Set<Long> timestamps = new TreeSet<>();
         for (Correspondence correspondence : corners) {
-            tag(correspondence, newFactors, newValues, newTimestamps);
-            corner(correspondence, newFactors, newValues, newTimestamps);
+            // every sighting gets a factor even if it's at the same time as some other
+            // sighting.
             projection(correspondence, newFactors);
-            timestamps.add((long) (correspondence.timestampSec * 1e6));
+
+            // if we've seen this timestamp before, we don't need new values and priors for
+            // it.
+            double timestampSec = correspondence.timestampSec;
+            FieldTag100 tag = correspondence.tag;
+            Key tagKey = Keys.tagKey(timestampSec, tag.getID());
+            if (m_result.exists(tagKey) || newValues.exists(tagKey))
+                continue;
+
+            tag(timestampSec, tag, newFactors, newValues, newTimestamps);
+            corner(timestampSec, tag, newFactors, newValues, newTimestamps);
+            timestamps.add((long) (timestampSec * 1e6));
         }
         return timestamps;
     }
@@ -125,19 +136,15 @@ public class VisionSLAM {
      * Tag prior. This factor is fixed, should be added one time to each new
      * smoother.
      */
-    private static void tag(
-            Correspondence correspondence,
+    static void tag(
+            double timestampSec,
+            FieldTag100 tag,
             NonlinearFactorGraph newFactors,
             Values newValues,
             KeyTimestampMap newTimestamps) {
-        if (DEBUG)
-            System.out.println("TAG");
-        double timestampSec = correspondence.timestampSec;
-        FieldTag100 tag = correspondence.tag;
         Key tagKey = Keys.tagKey(timestampSec, tag.getID());
         Pose3 prior = Geometry.toPose3(tag.getPose());
-        newFactors.add(PriorFactor.PriorFactorPose3(
-                tagKey, prior, TAG_NOISE));
+        newFactors.add(PriorFactor.PriorFactorPose3(tagKey, prior, TAG_NOISE));
         newValues.insert(tagKey, prior);
         newTimestamps.put(tagKey, timestampSec);
     }
@@ -146,17 +153,12 @@ public class VisionSLAM {
      * Corner associates tag center with tag corners. These factors are fixed,
      * should be added one time to each new smoother.
      */
-    private static void corner(
-            Correspondence correspondence,
+    static void corner(
+            double timestampSec,
+            FieldTag100 tag,
             NonlinearFactorGraph newFactors,
             Values newValues,
             KeyTimestampMap newTimestamps) {
-        if (DEBUG)
-            System.out.println("CORNER");
-        double timestampSec = correspondence.timestampSec;
-        FieldTag100 tag = correspondence.tag;
-        Key tagKey = Keys.tagKey(timestampSec, tag.getID());
-        double size = tag.size();
         Key c0 = Keys.cornerKey(timestampSec, tag.getID(), 0);
         Key c1 = Keys.cornerKey(timestampSec, tag.getID(), 1);
         Key c2 = Keys.cornerKey(timestampSec, tag.getID(), 2);
@@ -170,11 +172,12 @@ public class VisionSLAM {
         newTimestamps.put(c1, timestampSec);
         newTimestamps.put(c2, timestampSec);
         newTimestamps.put(c3, timestampSec);
-        double H = size / 2;
+        double H = tag.size() / 2;
         Point3 p0 = new Point3(0, -H, -H);
         Point3 p1 = new Point3(0, H, -H);
         Point3 p2 = new Point3(0, H, H);
         Point3 p3 = new Point3(0, -H, H);
+        Key tagKey = Keys.tagKey(timestampSec, tag.getID());
         newFactors.add(PoseToPointFactorPose3Point3.newPoseToPointFactorPose3Point3(
                 tagKey, c0, p0, CORNER_NOISE));
         newFactors.add(PoseToPointFactorPose3Point3.newPoseToPointFactorPose3Point3(
@@ -188,7 +191,7 @@ public class VisionSLAM {
     /**
      * Projection associates universal tag corners with the timestamped robot pose.
      */
-    private static void projection(
+    static void projection(
             Correspondence corner,
             NonlinearFactorGraph newFactors) {
         double timestampSec = corner.timestampSec;

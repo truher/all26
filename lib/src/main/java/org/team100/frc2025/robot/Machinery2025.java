@@ -112,6 +112,7 @@ public class Machinery2025 {
                 false);
         NudgingVisionEstimator visionEstimate = new NudgingVisionEstimator(driveLog);
         FusedEstimator fusedEstimate = new FusedEstimator(
+                driveLog,
                 Takt.get(),
                 gyro::getYawNWU,
                 swerveLocal::positions,

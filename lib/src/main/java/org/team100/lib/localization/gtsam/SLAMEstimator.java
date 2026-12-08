@@ -17,6 +17,7 @@ import org.team100.lib.logging.Level;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.logging.LoggerFactory.DoubleLogger;
 import org.team100.lib.logging.LoggerFactory.LongLogger;
+import org.team100.lib.logging.LoggerFactory.StructArrayLogger;
 import org.team100.lib.state.StateSE2;
 import org.team100.lib.subsystems.swerve.kinodynamics.SwerveDriveKinematics100;
 import org.team100.lib.subsystems.swerve.module.state.SwerveModulePositions;
@@ -26,6 +27,7 @@ import org.team100.lib.util.DiscreteTimeInterpolatableBuffer100;
 import org.team100.lib.util.Math100;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 
 import gtsam.BatchFixedLagSmoother;
@@ -43,6 +45,7 @@ import gtsam.PlanarGyroFactor;
 import gtsam.PlanarGyroFactor.PlanarGyroBiasFactor;
 import gtsam.PlanarGyroFactor.PlanarGyroParams;
 import gtsam.Pose2;
+import gtsam.Pose3;
 import gtsam.Rot2;
 import gtsam.Symbol;
 import gtsam.Values;
@@ -54,7 +57,7 @@ import gtsam.shared_ptr;
  */
 public class SLAMEstimator implements StateEstimator {
 
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = false;
 
     /**
      * Using a really long lag window doesn't seem to help anything
@@ -76,6 +79,9 @@ public class SLAMEstimator implements StateEstimator {
     private shared_ptr<PlanarGyroParams> m_params;
     private final DoubleLogger m_log_gyro_bias;
     private final LongLogger m_log_iterations;
+    private final DoubleLogger m_log_et;
+    // log the landmark positions as the solver sees them
+    private final StructArrayLogger<Pose2d> m_log_tags;
 
     // these are not final because reset() makes new ones.
     private BatchFixedLagSmoother m_smoother;
@@ -87,6 +93,7 @@ public class SLAMEstimator implements StateEstimator {
 
     public SLAMEstimator(
             LoggerFactory parent,
+            LoggerFactory fieldLogger,
             double initialTimestamp,
             Supplier<Rotation2d> gyro,
             Supplier<SwerveModulePositions> positions,
@@ -97,6 +104,8 @@ public class SLAMEstimator implements StateEstimator {
         LoggerFactory log = parent.type(this);
         m_log_gyro_bias = log.doubleLogger(Level.TRACE, "gyro bias");
         m_log_iterations = log.longLogger(Level.TRACE, "iterations");
+        m_log_et = log.doubleLogger(Level.COMP, "elapsed time");
+        m_log_tags = fieldLogger.structArrayLogger(Level.DEBUG, "SLAM tags", Pose2d.struct);
         m_gyro = gyro;
         m_positions = positions;
         m_vision = vision;
@@ -130,6 +139,7 @@ public class SLAMEstimator implements StateEstimator {
                 System.out.printf("duplicate key: %s\n", x1);
             return immutableCopy();
         }
+        long t0 = System.nanoTime();
 
         m_odometry.odoGyro(
                 m_result, m_params, timestamp, m_measurements,
@@ -140,13 +150,14 @@ public class SLAMEstimator implements StateEstimator {
 
         addInterpolatedFactorsAndValues(timestamps);
 
+        GtsamUtil.dedupe(m_newValues, m_result);
+
         if (DEBUG) {
             m_newFactors.print("new factors for update");
             m_newValues.print("new values for update");
         }
 
         try {
-            // throws IndeterminateSystemException
             Result result = m_smoother.update(m_newFactors, m_newValues, m_newTimestamps);
             m_log_iterations.log(result::getIterations);
 
@@ -177,9 +188,8 @@ public class SLAMEstimator implements StateEstimator {
         m_newFactors.resize(0);
         m_newValues.clear();
         m_newTimestamps.clear();
-
-        System.out.flush();
-
+        long t1 = System.nanoTime();
+        m_log_et.log(() -> (double) (t1 - t0) / 1e9);
         return immutableCopy();
     }
 
@@ -319,6 +329,7 @@ public class SLAMEstimator implements StateEstimator {
 
             TreeMap<Double, NoisyStateSE2> states = new TreeMap<>();
             TreeMap<Double, Double> biases = new TreeMap<>();
+            List<Pose2d> landmarks = new ArrayList<>();
             // all keys of all types known by the model
             KeyVector keys = m_result.keys();
             // extract the poses from the model
@@ -346,10 +357,16 @@ public class SLAMEstimator implements StateEstimator {
                         }
                     }
                     case 'b' -> {
-                        if (m_result.exists(key)) {
-                            double b = m_result.atDouble(key);
-                            biases.put(timestamp, b);
-                        }
+                        // if (m_result.exists(key)) {
+                        double b = m_result.atDouble(key);
+                        biases.put(timestamp, b);
+                        // }
+                    }
+                    case 't' -> {
+                        Pose3 tagPose = m_result.atPose3(key);
+                        Pose3d tp3d = Geometry.toPose3d(tagPose);
+                        Pose2d tp2d = tp3d.toPose2d();
+                        landmarks.add(tp2d);
                     }
                     default -> {
                         continue;
@@ -384,6 +401,9 @@ public class SLAMEstimator implements StateEstimator {
                 resultList.add(Map.entry(t1, s1v));
                 prev = e;
             }
+
+            // log the landmarks
+            m_log_tags.log(() -> landmarks.toArray(Pose2d[]::new));
 
             if (!resultList.isEmpty()) {
                 // return the results if there are any
@@ -446,8 +466,11 @@ public class SLAMEstimator implements StateEstimator {
         m_newValues.insert(b0, 0);
         m_newTimestamps.put(b0, timestamp);
 
-        // throws IndeterminateSystemEquation but it should never happen.
-        m_smoother.update(m_newFactors, m_newValues, m_newTimestamps);
+        try {
+            m_smoother.update(m_newFactors, m_newValues, m_newTimestamps);
+        } catch (IndeterminateSystemException e) {
+            // this should never happen.
+        }
 
         m_result = m_smoother.calculateEstimate();
         if (DEBUG)
@@ -465,6 +488,7 @@ public class SLAMEstimator implements StateEstimator {
 
     @Override
     public void close() {
+        m_log_tags.log(() -> new Pose2d[0]);
     }
 
     void dump() {

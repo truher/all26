@@ -7,6 +7,20 @@ import gtsam.Symbol;
 import gtsam.Values;
 
 public class GtsamUtil {
+
+    /**
+     * Remove values from a that are in b. Prevents the solver from complaining on
+     * update.
+     */
+    static void dedupe(Values a, Values b) {
+        KeyVector aKeys = a.keys();
+        for (int i = 0; i < aKeys.size(); ++i) {
+            Key aKey = aKeys.at(i);
+            if (b.exists(aKey))
+                a.erase(aKey);
+        }
+    }
+
     /** Returns most-recent key of type c, or null if none exists. */
     static Key lastKey(Values m_result, char c) {
         // TODO: is it slow to do this every time, cache or keep a lookaside.

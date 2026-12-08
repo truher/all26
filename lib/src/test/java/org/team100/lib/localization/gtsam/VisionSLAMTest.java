@@ -17,6 +17,7 @@ public class VisionSLAMTest {
         NonlinearFactorGraph newFactors = new NonlinearFactorGraph();
         Values newValues = new Values();
         KeyTimestampMap newTimestamps = new KeyTimestampMap();
+        @SuppressWarnings("unused")
         Collection<Long> t = VisionSLAM.vision(m_result, corners, newFactors, newValues, newTimestamps);
 
     }

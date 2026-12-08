@@ -66,6 +66,8 @@ public class GtsamStateEstimator implements StateEstimator {
     /**
      * Using a really long lag window doesn't seem to help anything
      * and it's really slow to solve.
+     * 
+     * TODO: try 0.1 sec
      */
     private static final double LAG_SECONDS = 0.2;
     private static final long LAG_US = (long) (LAG_SECONDS * 1e6);
@@ -95,7 +97,7 @@ public class GtsamStateEstimator implements StateEstimator {
 
     public GtsamStateEstimator(
             LoggerFactory parent,
-            double initialTimestamp,
+            double initialTimestampSec,
             Supplier<Rotation2d> gyro,
             Supplier<SwerveModulePositions> positions,
             CornerSource vision,
@@ -119,7 +121,7 @@ public class GtsamStateEstimator implements StateEstimator {
         OdoGyroMeasurement initialMeasurement = new OdoGyroMeasurement(
                 m_gyro.get(), positions.get());
         m_measurements = new DiscreteTimeInterpolatableBuffer100<>(
-                LAG_US, (long) (initialTimestamp * 1e6), initialMeasurement);
+                LAG_US, (long) (initialTimestampSec * 1e6), initialMeasurement);
 
         m_params = PlanarGyroParams.makeSharedPlanarGyroParams(
                 whiteNoise, biasNoise);
@@ -288,6 +290,13 @@ public class GtsamStateEstimator implements StateEstimator {
                     x0, x, m0.odo(), lerp.odo()));
             m_newFactors.add(m_odometry.getOdometryFactor(m_kinematics,
                     x, x1, lerp.odo(), m1.odo()));
+
+            // *******************************
+            // *******************************
+            // *******************************
+            // *******************************
+            //
+            // TODO: REMOVE ALL THE BIAS INTERPOLATION HERE, IT IS NOT NEEDED.
 
             // Add new bias value, which is used by the factors below.
             Key b = Keys.biasKey(tus);
@@ -461,7 +470,6 @@ public class GtsamStateEstimator implements StateEstimator {
         m_newFactors.resize(0);
         m_newValues.clear();
         m_newTimestamps.clear();
-
     }
 
     @Override

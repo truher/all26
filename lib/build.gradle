@@ -38,6 +38,7 @@ deploy {
 
                 wpilibJava(getArtifactTypeClass('WPILibJavaArtifact')) {
                    debugJni = false
+                   jvmArgs.add("-XX:+CreateCoredumpOnCrash")
                 }
 
                 // Static files artifact

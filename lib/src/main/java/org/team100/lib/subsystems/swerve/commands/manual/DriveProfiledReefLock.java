@@ -77,13 +77,9 @@ public class DriveProfiledReefLock extends Command {
     private final DoubleLogger m_log_theta_FF;
     private final DoubleLogger m_log_theta_FB;
     private final DoubleLogger m_log_output_omega;
-    private final LoggerFactory m_log;
-
-    // package private for testing
 
     private VelocitySE2 m_v;
-
-    ControlR1 m_thetaSetpoint = null;
+    private ControlR1 m_thetaSetpoint = null;
 
     public DriveProfiledReefLock(
             LoggerFactory parent,
@@ -95,23 +91,23 @@ public class DriveProfiledReefLock extends Command {
             Supplier<Optional<Alliance>> alliance,
             SwerveDriveSubsystem drive,
             SwerveLimiter limiter) {
+        LoggerFactory log = parent.type(this);
         m_twistSupplier = twistSupplier;
         m_alliance = alliance;
         m_drive = drive;
         m_limiter = limiter;
-        m_log = parent.type(this);
         m_swerveKinodynamics = swerveKinodynamics;
         m_lockToReef = lockToReef;
         m_robotLocation = robotLocation;
         m_thetaFeedback = thetaController;
-        m_log_snap_mode = m_log.booleanLogger(Level.TRACE, "snap mode");
-        m_log_max_speed = m_log.doubleLogger(Level.TRACE, "maxSpeedRad_S");
-        m_log_max_accel = m_log.doubleLogger(Level.TRACE, "maxAccelRad_S2");
-        m_log_goal_theta = m_log.doubleLogger(Level.TRACE, "goal/theta");
-        m_log_setpoint_theta = m_log.ControlR1Logger(Level.TRACE, "setpoint/theta");
-        m_log_theta_FF = m_log.doubleLogger(Level.TRACE, "thetaFF");
-        m_log_theta_FB = m_log.doubleLogger(Level.TRACE, "thetaFB");
-        m_log_output_omega = m_log.doubleLogger(Level.TRACE, "output/omega");
+        m_log_snap_mode = log.booleanLogger(Level.TRACE, "snap mode");
+        m_log_max_speed = log.doubleLogger(Level.TRACE, "maxSpeedRad_S");
+        m_log_max_accel = log.doubleLogger(Level.TRACE, "maxAccelRad_S2");
+        m_log_goal_theta = log.doubleLogger(Level.TRACE, "goal/theta");
+        m_log_setpoint_theta = log.ControlR1Logger(Level.TRACE, "setpoint/theta");
+        m_log_theta_FF = log.doubleLogger(Level.TRACE, "thetaFF");
+        m_log_theta_FB = log.doubleLogger(Level.TRACE, "thetaFB");
+        m_log_output_omega = log.doubleLogger(Level.TRACE, "output/omega");
         m_v = VelocitySE2.ZERO;
         addRequirements(m_drive);
     }
@@ -133,8 +129,11 @@ public class DriveProfiledReefLock extends Command {
         DriverVelocity t = m_twistSupplier.get();
         StateSE2 s = m_drive.getState();
 
+        // maybe override omega.
+        VelocitySE2 maybeOverridden = apply(s, t);
+
         // scale for driver skill.
-        VelocitySE2 scaled = GeometryUtil.scale(apply(s, t), DriverSkill.level().scale());
+        VelocitySE2 scaled = GeometryUtil.scale(maybeOverridden, DriverSkill.level().scale());
 
         // Apply field-relative limits.
         if (Experiments.INSTANCE.enabled(Experiment.UseSwerveLimiter)) {
@@ -151,7 +150,7 @@ public class DriveProfiledReefLock extends Command {
 
     }
 
-    public VelocitySE2 apply(
+    private VelocitySE2 apply(
             final StateSE2 state,
             final DriverVelocity twist1_1) {
         final DriverVelocity clipped = twist1_1.clip(1.0);
@@ -174,27 +173,31 @@ public class DriveProfiledReefLock extends Command {
             m_thetaSetpoint = state.theta().control();
         }
 
-        // feedback uses the current setpoint, which was set previously
-        final double thetaFB = m_thetaFeedback.calculate(state.theta(), m_thetaSetpoint.state());
+        // Current yaw and omega measurement.
+        StateR1 measurement = state.theta();
 
-        final double yawMeasurement = state.theta().x();
-        // take the short path
-        Rotation2d m_goal = Math100.getMinDistance(
-                yawMeasurement,
-                FieldConstants2025.angleToReefCenter(m_robotLocation.get()).get());
-
-        // use the modulus closest to the measurement
+        // Make sure the current setpoint is near the current measurement.
         m_thetaSetpoint = new ControlR1(
-                Math100.getMinDistance(yawMeasurement, m_thetaSetpoint.x()),
+                Math100.getMinDistance(measurement.x(), m_thetaSetpoint.x()),
                 m_thetaSetpoint.v());
 
-        final TrapezoidProfileR1 profile = makeProfile(state.velocity().norm());
+        // Feedback uses the current setpoint, which was set previously.
+        double thetaFB = m_thetaFeedback.calculate(measurement, m_thetaSetpoint.state());
+
+        // Goal is where we want to point, it's between [-pi, pi].
+        Rotation2d toCenter = FieldConstants2025.angleToReefCenter(m_robotLocation.get()).get();
+
+        // Use  an equivalent angle near the current measurement.
+        double goal = Math100.getMinDistance(measurement.x(), toCenter.getRadians());
+
+        // step the setpoint along the profile towards the goal
+        TrapezoidProfileR1 profile = makeProfile(state.velocity().norm());
         m_thetaSetpoint = profile.calculate(
-                TimedRobot100.LOOP_PERIOD_S, m_thetaSetpoint, new StateR1(m_goal.getRadians(), 0));
+                TimedRobot100.LOOP_PERIOD_S, m_thetaSetpoint, new StateR1(goal, 0));
 
-        final double thetaFF = m_thetaSetpoint.v();
+        double thetaFF = m_thetaSetpoint.v();
 
-        final double omega = Math.clamp(
+        double omega = Math.clamp(
                 thetaFF + thetaFB,
                 -m_swerveKinodynamics.getMaxAngleSpeedRad_S(),
                 m_swerveKinodynamics.getMaxAngleSpeedRad_S());
@@ -203,7 +206,7 @@ public class DriveProfiledReefLock extends Command {
                 control.x(), control.y(), omega);
 
         m_log_snap_mode.log(() -> true);
-        m_log_goal_theta.log(m_goal::getRadians);
+        m_log_goal_theta.log(() -> goal);
         m_log_setpoint_theta.log(() -> m_thetaSetpoint);
         m_log_theta_FF.log(() -> thetaFF);
         m_log_theta_FB.log(() -> thetaFB);
@@ -216,7 +219,7 @@ public class DriveProfiledReefLock extends Command {
      * Note that the max speed and accel are inversely proportional to the current
      * velocity.
      */
-    public TrapezoidProfileR1 makeProfile(double currentVelocity) {
+    private TrapezoidProfileR1 makeProfile(double currentVelocity) {
         // fraction of the maximum speed
         final double xyRatio = Math.min(1, currentVelocity / m_swerveKinodynamics.getMaxDriveVelocityM_S());
         // fraction left for rotation

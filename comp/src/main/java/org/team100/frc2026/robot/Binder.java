@@ -14,6 +14,7 @@ import org.team100.lib.localization.gtsam.Odometry;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.subsystems.swerve.commands.manual.DriveFieldRelative;
 import org.team100.lib.subsystems.swerve.commands.manual.DriveMovingTargetLock;
+import org.team100.lib.subsystems.swerve.commands.manual.ManualPushbroom;
 import org.team100.lib.subsystems.swerve.kinodynamics.limiter.SwerveLimiter;
 import org.team100.lib.uncertainty.OdometryNoise;
 import org.wpilib.command2.Commands;
@@ -31,6 +32,9 @@ public class Binder {
     public Binder(LoggerFactory rootLogger, Machinery machinery) {
         LoggerFactory log = rootLogger.type(this);
 
+        FeedbackR1 thetaFeedback = new FullStateFeedback(
+                log, 6, 0.1, true, 0.025, 0.25);
+
         ////////////////////////////////////////////////////
         ///
         /// CONTROLLER
@@ -46,14 +50,23 @@ public class Binder {
         ///
         /// DEFAULT COMMANDS
         ///
-        machinery.m_drive.setDefaultCommand(
-                new DriveFieldRelative(
-                        log,
-                        machinery.m_swerveKinodynamics,
-                        m_driver::velocity,
-                        MatchState::getAlliance,
-                        machinery.m_drive,
-                        limiter));
+        machinery.m_drive.setDefaultCommand(new DriveFieldRelative(
+                log,
+                machinery.m_swerveKinodynamics,
+                m_driver::velocity,
+                MatchState::getAlliance,
+                machinery.m_drive,
+                limiter));
+
+        whileTrue(m_driver::leftBumper, new ManualPushbroom(
+                log,
+                machinery.m_swerveKinodynamics,
+                thetaFeedback,
+                m_driver::velocity,
+                MatchState::getAlliance,
+                machinery.m_drive,
+                limiter));
+
         machinery.m_intake.setDefaultCommand(
                 machinery.m_intake.stop());
         machinery.m_intakeExtend.setDefaultCommand(
@@ -141,9 +154,6 @@ public class Binder {
         ///
         /// 
         /// right bumper: rotate the robot to hit the target
-
-        FeedbackR1 thetaFeedback = new FullStateFeedback(
-                log, 6, 0.1, true, 0.025, 0.25);
 
         AzimuthController aim = new AzimuthController(
                 log,

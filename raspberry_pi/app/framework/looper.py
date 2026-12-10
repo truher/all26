@@ -12,13 +12,10 @@ class Looper(ABC):
     def run(self) -> None:
         try:
             while True:
-                if self._done.is_set():  # exit cleanly
+                if self._done.is_set():
+                    # exit cleanly
                     return
                 self.execute()
-        except RuntimeError:
-            pass
-        #    print(f"[{datetime.now()}] " + "exiting, we crashed",file=sys.stderr, flush=True)
-        #    return
 
         finally:
             # Cleanup this loop.

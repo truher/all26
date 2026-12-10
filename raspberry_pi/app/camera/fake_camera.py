@@ -15,7 +15,10 @@ from app.util.timer import Timer
 
 
 class FakeCamera(Camera):
-    """A camera for desktop testing."""
+    """A camera for desktop testing.
+
+    Uses cv2.imread(), which can only read from the filesystem
+    """
 
     def __init__(
         self,
@@ -102,7 +105,7 @@ class FakeCamera(Camera):
     @override
     def num(self) -> int:
         return 0
-    
+
     @override
     def capture_request(self) -> FakeRequest:
         capture_start: int = Timer.time_ns()

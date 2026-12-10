@@ -11,7 +11,7 @@ class FakeDisplay(Display):
     """A display for unit tests."""
 
     def __init__(self) -> None:
-        print(f"[{datetime.now()}] " + "*** Display: FakeDisplay")
+        print(f"[{datetime.now()}] *** Display: FakeDisplay")
         self.frame_count = 0
 
     @override

@@ -6,11 +6,11 @@ from typing import override
 import cv2
 import numpy as np
 from cv2.typing import MatLike
-from numpy.typing import NDArray
 
 from app.analysis.analysis_protocol import ColorAnalysis, MonoAnalysis
-from app.camera.camera_protocol import Camera, Request
-from app.dashboard.display_protocol import Display
+from app.camera.camera_protocol import Request
+from app.config.identity import Identity
+from app.dashboard.display_factory import DisplayFactory
 from app.dashboard.display_util import DisplayUtil
 from app.decoder.decoder_protocol import Decoder
 from app.interpreter.interpreter_base import InterpreterBase
@@ -23,33 +23,26 @@ class DualInterpreter(InterpreterBase):
 
     def __init__(
         self,
-        cam: Camera,
-        display1: Display,
-        display2: Display,
+        identity: Identity,
         network: Network,
         timestamps: Timestamps,
         analyzer_mono: MonoAnalysis | None,
         analyzer_color: ColorAnalysis | None,
     ) -> None:
         """
-        :cam: for intrinsic and distortion parameters
-        :display1: for dashboard
-        :display2: for debugging, switched by Network Tables
+        :identity: to select display
         :network: to read flags
         :timestamps: for timing
         :analyzer_mono: for monochrome, use None if you don't need it
         :analyzer_color: for color, use None if you don't need it
         """
         super().__init__(network)
-        print(f"[{datetime.now()}] " + "*** Interpreter: DualInterpreter")
+        print(f"[{datetime.now()}] *** Interpreter: DualInterpreter")
 
-        self._display1 = display1
-        self._display2 = display2
+        self._display = DisplayFactory.get(identity, 640, 480)
+
         self._network = network
         self._timestamps = timestamps
-
-        self._mtx: NDArray[np.float32] = cam.get_intrinsic()
-        self._dist: NDArray[np.float32] = cam.get_dist()
 
         self._analyzer_mono = analyzer_mono
         self._analyzer_color = analyzer_color
@@ -84,10 +77,6 @@ class DualInterpreter(InterpreterBase):
                 # Save the raw image for calibration if requested
                 self.write_calibration_image(img_display)
 
-            if self._network.undistort_view():
-                # Show the undistorted image only if requested.
-                self._display2.put(cv2.undistort(img_display, self._mtx, self._dist))
-
             if img_mono is not None and self._analyzer_mono:
                 self._analyzer_mono.analyze_mono(img_mono, img_display, servertime)
 
@@ -110,7 +99,7 @@ class DualInterpreter(InterpreterBase):
             DisplayUtil.text(
                 img_display, f"delay (ms) {delay_us / 1000:2.0f}", (5, 5), 1
             )
-            self._display1.put(img_display)
+            self._display.put(img_display)
 
     def _images(
         self, buffer: Buffer, decoder: Decoder

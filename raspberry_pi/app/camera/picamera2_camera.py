@@ -46,10 +46,15 @@ class Picamera2Camera(Camera):
     and the source:
 
     https://github.com/raspberrypi/picamera2/
+
+    This can be used for USB cameras, but V4L2Camera is a better choice.
     """
 
     def __init__(self, identity: Identity, num: int) -> None:
         print(f"[{datetime.now()}] " + "*** Camera: RealCamera")
+
+        if not Picamera2.global_camera_info(): # type: ignore
+            raise RuntimeError("no camera attached")
 
         Picamera2.set_logging(Picamera2.INFO)  # type: ignore
         # debug logs with every frame (!)

@@ -72,6 +72,7 @@ class Identity(Enum):
     SIM0 = "sim0"
     """For testing."""
     UNKNOWN = "unknown"
+    """For testing."""
     DESKTOP = "desktop"
     """For running on desktop (not pi)"""
 

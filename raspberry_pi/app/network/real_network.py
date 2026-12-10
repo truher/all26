@@ -18,7 +18,6 @@ from app.network.network_protocol import (
 )
 from app.network.structs import Blip, BlipWithCorners, Target
 from app.network.sync_loop import SyncLoop
-from app.network.undistort_view import UndistortView
 
 
 class RealDoubleSender(DoubleSender):
@@ -86,9 +85,6 @@ class RealNetwork(Network):
         # Add the calibration switch
         self._calibrate = Calibrate(self._inst, identity)
 
-        # Add the undistort switch
-        self._undistort_view = UndistortView(self._inst, identity)
-
         # Fill the queue at 50 hz
         syncloop = SyncLoop(self._inst, self._queue, identity, done)
         self._drift = Drift(self._inst, self._queue, identity)
@@ -97,10 +93,6 @@ class RealNetwork(Network):
     @override
     def calibrate(self) -> bool:
         return self._calibrate.get()
-
-    @override
-    def undistort_view(self) -> bool:
-        return self._undistort_view.get()
 
     @override
     def flush(self) -> None:

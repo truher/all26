@@ -138,6 +138,14 @@ sudo apt install libcamera-dev
 sudo apt install python3-picamera2 
 ```
 
+## mrcal
+
+For mrcal distortion correction, install it:
+
+```
+sudo apt install mrcal libmrcal-dev python3-mrcal
+```
+
 ## Set up Python
 
 To avoid dependency between our app and the Raspberry Pi

@@ -17,6 +17,14 @@ Windows 11 seems to come with python 3.11, which is antique.
     (because there's no 26.04.1 release),
     so you have to get there using the non-LTS path.
 
+## mrcal
+
+For mrcal distortion correction, install it:
+
+```
+apt install mrcal libmrcal-dev python3-mrcal
+```
+
 ## Vscode
 
 On both Windows and Linux, you need these vscode extensions:

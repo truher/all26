@@ -26,7 +26,7 @@
     "workbench.colorTheme": "Solarized Light",
     "workbench.tree.enableStickyScroll": false,
     "editor.stickyScroll.enabled": false,
-    "editor.cursorWidth":2,
+    "editor.cursorWidth": 2,
     "editor.multiCursorLimit": 1,
     "workbench.editor.revealIfOpen": true,
     "python.analysis.diagnosticSeverityOverrides": {
@@ -34,5 +34,11 @@
         "reportOptionalMemberAccess": "none"
     },
     "python-envs.defaultEnvManager": "ms-python.python:system",
-    "terminal.integrated.enablePersistentSessions": false
+    "terminal.integrated.enablePersistentSessions": false,
+    "ruff.exclude": [
+        "**/typings/**"
+    ],
+    "python.analysis.ignore": [
+        "**/typings/**"
+    ],
 }

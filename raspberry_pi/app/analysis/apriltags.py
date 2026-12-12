@@ -9,12 +9,12 @@ from numpy.typing import NDArray
 from robotpy_apriltag import AprilTagDetection, AprilTagDetector, AprilTagPoseEstimator
 
 from app.analysis.analysis_protocol import MonoAnalysis
+from app.apriltag.robotpy_detections import RobotPyTagDetection
 from app.camera.camera_protocol import Camera
 from app.config.identity import Identity
 from app.dashboard.display_util import DisplayUtil
 from app.network.network_protocol import Network
 from app.network.structs import Blip, BlipWithCorners
-from app.util.robotpy_detections import RobotPyTagDetection
 
 # Tag corners for computing homography.
 SRC_POINTS = np.array([[-1, 1], [1, 1], [1, -1], [-1, -1]])

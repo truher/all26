@@ -8,10 +8,10 @@ from napa_vision.types import FiducialDetector, FiducialImageObservation
 from wpimath.geometry._geometry import Pose3d, Transform3d
 
 from app.analysis.analysis_protocol import MonoAnalysis
+from app.apriltag.napa_detections import NapaTagDetection
 from app.dashboard.display_util import DisplayUtil
 from app.network.network_protocol import Network
 from app.network.structs import BlipWithCorners
-from app.util.napa_detections import NapaTagDetection
 
 ZERO_POSE = Transform3d(Pose3d(), Pose3d())
 

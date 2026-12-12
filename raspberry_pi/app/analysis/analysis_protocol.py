@@ -27,7 +27,7 @@ class ColorAnalysis(Protocol):
     """Interface for analysis of color images."""
 
     def analyze_color(
-        self, img: MatLike, img_display: MatLike, servertime: int, min_pixels: int
+        self, img: MatLike, img_display: MatLike, servertime: int, min_pixels: int # type: ignore
     ) -> None:
         """Analysis of a color image.
 

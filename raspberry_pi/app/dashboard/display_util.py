@@ -4,7 +4,7 @@ import cv2
 from cv2.typing import MatLike
 from wpimath.geometry import Transform3d
 
-from app.util.tag_detection_protocol import TagDetection
+from app.apriltag.tag_detection_protocol import TagDetection
 
 FONT = cv2.FONT_HERSHEY_PLAIN
 SCALE = 3

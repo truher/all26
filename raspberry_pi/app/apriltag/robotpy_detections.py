@@ -2,7 +2,7 @@ from typing import override
 
 from robotpy_apriltag import AprilTagDetection
 
-from app.util.tag_detection_protocol import TagDetection
+from app.apriltag.tag_detection_protocol import TagDetection
 
 
 def pt(x: AprilTagDetection.Point) -> tuple[float, float]:

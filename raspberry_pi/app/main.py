@@ -22,6 +22,7 @@ def main() -> None:
     print_banner()
     print(f"[{datetime.now()}] *** Starting main.py")
     print(f"[{datetime.now()}] *** WPILib Version: {wpilib.__version__}")  # type: ignore
+
     # Event to shut down all threads
     done: Event = Event()
     try:

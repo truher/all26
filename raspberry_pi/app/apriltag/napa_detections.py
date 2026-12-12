@@ -2,7 +2,7 @@ from typing import override
 
 from napa_vision.types import FiducialImageObservation
 
-from app.util.tag_detection_protocol import TagDetection
+from app.apriltag.tag_detection_protocol import TagDetection
 
 
 class NapaTagDetection(TagDetection):

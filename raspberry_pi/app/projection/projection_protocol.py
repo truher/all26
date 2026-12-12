@@ -12,10 +12,23 @@ class Projection(Protocol):
         """Apply the reverse distortion map to the image."""
         ...
 
-    def undistortPoints(self, pairs: MatLike) -> MatLike:
-        """Apply the reverse distortion map to the points."""
-        ...
+    # def undistortPoints(self, pairs: MatLike) -> MatLike:
+    #     """Apply the reverse distortion map to the points."""
+    #     ...
 
-    def noise(self, pairs: MatLike) -> NDArray[np.float32]:
-        """Noise model for each pair, to reflect pixel scaling."""
+    def cov(self, cov: NDArray[np.float32], pairs: MatLike) -> NDArray[np.float32]:
+        """The covariance of each pixel.
+
+        :cov: covariance of pixels in the original distorted frame
+        :pairs: pixel locations in the undistorted frame
+
+        The "true" covariance of the sensor is usually assumed to be
+        a constant across the sensor, e.g.
+
+        [[1, 0],
+         [0, 1]]
+
+        The undistortion transform changes the relative scale of each pixel,
+        so the uncertainty is no longer constant. This local scaling is exactly
+        described by the Jacobian of the transform."""
         ...

@@ -4,8 +4,6 @@ from collections.abc import Buffer
 from contextlib import AbstractContextManager
 from typing import Protocol
 
-from app.decoder.decoder_protocol import Decoder
-
 
 class Request(Protocol):
     """The request makes available both a context-managed zero-copy
@@ -14,10 +12,6 @@ class Request(Protocol):
     it might not (e.g. a color frame from RGB888, or a grayscale
     frame from YUV420), so don't use the decoder output outside
     the scope of the buffer."""
-
-    def decoder(self) -> Decoder:
-        """Decoder for the format of this request."""
-        ...
 
     def fps(self) -> float:
         """FPS calculated from the previous capture."""

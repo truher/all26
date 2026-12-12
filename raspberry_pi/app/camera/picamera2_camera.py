@@ -27,7 +27,6 @@ from app.camera.model import Model
 from app.camera.request_protocol import Request
 from app.camera.size import Size
 from app.config.identity import Identity
-from app.decoder.decoder_protocol import Decoder
 from app.util.timer import Timer
 
 # Extra constant delay.
@@ -91,7 +90,6 @@ class Picamera2Camera(Camera):
             self._cam,  # type: ignore
         )
 
-        self._decoder: Decoder = config.decoder()
         self._timestamp: CaptureTimestamp = CaptureTimestamp(
             config.extra_delay_ms(),
             config.controls().get("AeEnable", True),
@@ -133,7 +131,7 @@ class Picamera2Camera(Camera):
             total_time_ms = (capture_start - self._frame_time) / 1000000
             self._frame_time = capture_start
             fps = 1000 / total_time_ms
-            return Picamera2Request(req, fps, self._decoder, self._timestamp)  # type: ignore
+            return Picamera2Request(req, fps, self._timestamp)  # type: ignore
         except Exception as e:
             print(f"[{datetime.now()}] " + f"*** Camera capture request error: {e!r}")
             self._capture_error = True
@@ -247,7 +245,6 @@ class Picamera2Request(Request):
         self,
         req: CompletedRequest,  # type: ignore
         fps: float,
-        decoder: Decoder,
         timestamp: CaptureTimestamp,
     ):
         # Before we get a CompletedRequest, its constructor has used the
@@ -257,12 +254,7 @@ class Picamera2Request(Request):
         # * __enter__() each buffer's DmaSync, which calls ioctl DMA_BUF_SYNC_START
         self._req: CompletedRequest = req
         self._fps = fps
-        self._decoder = decoder
         self._timestamp = timestamp
-
-    @override
-    def decoder(self) -> Decoder:
-        return self._decoder
 
     @override
     def fps(self) -> float:

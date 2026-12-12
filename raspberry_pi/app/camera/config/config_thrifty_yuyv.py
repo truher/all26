@@ -4,7 +4,6 @@ from typing import Any, override
 
 from app.camera.config.config_protocol import Config
 from app.camera.size import Size
-from app.decoder.yuyv_decoder import YuyvDecoder
 
 
 class ConfigThriftyYuyv(Config):
@@ -19,10 +18,6 @@ class ConfigThriftyYuyv(Config):
     def __init__(self, size: Size) -> None:
         print(f"[{datetime.now()}] " + "*** Config: ConfigThriftyYuyv")
         self._size = size
-
-    @override
-    def decoder(self) -> YuyvDecoder:
-        return YuyvDecoder(self._size)
 
     @override
     def extra_delay_ms(self) -> float:

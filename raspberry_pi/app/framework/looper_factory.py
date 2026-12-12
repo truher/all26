@@ -13,6 +13,8 @@ from app.camera.pi_camera import PiCamera
 from app.camera.size import Size
 from app.camera.v4l2_camera import V4L2Camera
 from app.config.identity import Identity
+from app.decoder.decoder_protocol import Decoder
+from app.decoder.mat_decoder import MatDecoder
 from app.decoder.mjpeg_decoder import MjpegDecoder
 from app.decoder.uyvy_decoder import UyvyDecoder
 from app.framework.looper import Looper
@@ -33,21 +35,19 @@ class LooperFactory:
         network: Network = RealNetwork(identity, done)
         timestamps = Timestamps(network)
         camera: Camera
+        decoder: Decoder
         match identity:
             case Identity.BALL_DETECT:
                 # This has the GMSL camera.
-                camera = GMSLCamera(
-                    identity,
-                    0,
-                    UyvyDecoder(
-                        Size(
-                            sensor_width=1920,
-                            sensor_height=1080,
-                            width=1920,
-                            height=1080,
-                        )
-                    ),
+                decoder = UyvyDecoder(
+                    Size(
+                        sensor_width=1920,
+                        sensor_height=1080,
+                        width=1920,
+                        height=1080,
+                    )
                 )
+                camera = GMSLCamera(identity, 0)
                 return [
                     CameraLoop(
                         camera,
@@ -55,6 +55,7 @@ class LooperFactory:
                             identity,
                             network,
                             timestamps,
+                            decoder,
                             AprilTags(identity, camera, network),
                             FakeColorAnalysis(),
                         ),
@@ -64,18 +65,15 @@ class LooperFactory:
 
             case Identity.CAMERA_FRONT:
                 # This has the Thriftiest Cam, an OV9281 USB camera.
-                camera = V4L2Camera(
-                    identity,
-                    0,
-                    MjpegDecoder(
-                        Size(
-                            sensor_width=1920,
-                            sensor_height=1080,
-                            width=1920,
-                            height=1080,
-                        )
-                    ),
+                decoder = MjpegDecoder(
+                    Size(
+                        sensor_width=1920,
+                        sensor_height=1080,
+                        width=1920,
+                        height=1080,
+                    )
                 )
+                camera = V4L2Camera(identity, 0)
                 return [
                     CameraLoop(
                         camera,
@@ -83,6 +81,7 @@ class LooperFactory:
                             identity,
                             network,
                             timestamps,
+                            decoder,
                             AprilTags(identity, camera, network),
                             FakeColorAnalysis(),
                         ),
@@ -91,42 +90,46 @@ class LooperFactory:
                 ]
 
             case Identity.DESKTOP:
+                decoder = MatDecoder()
                 return [
                     CameraLoop(
                         FakeCamera("images/tag_and_board.jpg", (5504, 3096), 0),
                         DualInterpreter(
-                            identity, network, timestamps, Napa(network), None
+                            identity, network, timestamps, decoder, Napa(network), None
                         ),
                         done,
                     )
                 ]
 
             case Identity.SIM0:
+                decoder = MatDecoder()
                 return [
                     CameraLoop(
                         NoCamera(),
                         DualInterpreter(
-                            identity, network, timestamps, Napa(network), None
+                            identity, network, timestamps, decoder, Napa(network), None
                         ),
                         done,
                     )
                 ]
 
             case Identity.FUNNEL:
+                decoder = MatDecoder()
                 return [
                     CameraLoop(
                         FakeCamera("images/tag_and_board.jpg", (5504, 3096), 0),
-                        Viewfinder(identity, network),
+                        Viewfinder(identity, network, decoder),
                         done,
                     )
                 ]
 
             case _:
+                decoder = MatDecoder()
                 return [
                     CameraLoop(
                         PiCamera.get(identity, 0),
                         DualInterpreter(
-                            identity, network, timestamps, Napa(network), None
+                            identity, network, timestamps, decoder, Napa(network), None
                         ),
                         done,
                     )

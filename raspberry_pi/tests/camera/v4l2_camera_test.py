@@ -26,7 +26,7 @@ class V4L2CameraTest(unittest.TestCase):
         decoder = Yuv420Decoder(
             Size(sensor_width=540, sensor_height=960, width=540, height=960)
         )
-        camera = V4L2Camera(identity, 0, decoder)
+        camera = V4L2Camera(identity, 0)
         request = camera.capture_request()
         with request.buffer() as buffer:
             img: MatLike = decoder.color(buffer)  # type: ignore

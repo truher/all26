@@ -22,9 +22,10 @@ class Viewfinder(Interpreter):
         self,
         identity: Identity,
         network: Network,
+        decoder: Decoder
     ) -> None:
         print(f"[{datetime.now()}] *** Interpreter: Viewfinder")
-
+        self._decoder = decoder
         self._display = DisplayFactory.get(identity, 100, 100)
 
         # network output for camera FPS
@@ -34,8 +35,7 @@ class Viewfinder(Interpreter):
     def interpret(self, req: Request) -> None:
         buffer: Buffer
         with req.buffer() as buffer:
-            decoder: Decoder = req.decoder()
-            img_bgr: MatLike | None = decoder.color(buffer)
+            img_bgr: MatLike | None = self._decoder.color(buffer)
             if img_bgr is None:
                 return
             fps = req.fps()

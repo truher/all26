@@ -26,6 +26,7 @@ class DualInterpreter(InterpreterBase):
         identity: Identity,
         network: Network,
         timestamps: Timestamps,
+        decoder: Decoder,
         analyzer_mono: MonoAnalysis | None,
         analyzer_color: ColorAnalysis | None,
     ) -> None:
@@ -43,7 +44,7 @@ class DualInterpreter(InterpreterBase):
 
         self._network = network
         self._timestamps = timestamps
-
+        self._decoder = decoder
         self._analyzer_mono = analyzer_mono
         self._analyzer_color = analyzer_color
 
@@ -68,7 +69,7 @@ class DualInterpreter(InterpreterBase):
                 timestamp_boottime_us
             )
 
-            img_bgr, img_mono, img_display = self._images(buffer, req.decoder())
+            img_bgr, img_mono, img_display = self._images(buffer)
 
             if img_display is None:
                 return
@@ -102,17 +103,15 @@ class DualInterpreter(InterpreterBase):
             self._display.put(img_display)
 
     def _images(
-        self, buffer: Buffer, decoder: Decoder
+        self, buffer: Buffer
     ) -> tuple[MatLike | None, MatLike | None, MatLike | None]:
         """Create images for analysis and display."""
-        # Images for analysis, do not modify.
+        # Images for analysis, do not modify (because one may be a view of the other)
         img_bgr = None
         img_mono = None
-        # Image for display, ok to modify.
-        img_display = None
 
         if self._analyzer_color:
-            img_bgr = decoder.color(buffer)
+            img_bgr = self._decoder.color(buffer)
         if self._analyzer_mono:
             if img_bgr is not None:
                 # Convert BGR to grayscale.
@@ -120,7 +119,11 @@ class DualInterpreter(InterpreterBase):
                 img_mono = np.ascontiguousarray(img_mono)
             else:
                 # Decode to mono.
-                img_mono = decoder.mono(buffer)
+                img_mono = self._decoder.mono(buffer)
+
+        # Image for display, ok to modify.
+        # Prefer the color one.
+        img_display = None
         if img_bgr is not None:
             img_display = img_bgr.copy()
         elif img_mono is not None:

@@ -4,7 +4,6 @@ from typing import Any, override
 
 from app.camera.config.config_protocol import Config
 from app.camera.size import Size
-from app.decoder.rgb888_decoder import Rgb888Decoder
 
 
 class ConfigGsColor(Config):
@@ -15,10 +14,6 @@ class ConfigGsColor(Config):
     def __init__(self, size: Size) -> None:
         print(f"[{datetime.now()}] " + "*** Config: ConfigGsColor")
         self._size = size
-
-    @override
-    def decoder(self) -> Rgb888Decoder:
-        return Rgb888Decoder(self._size)
 
     @override
     def extra_delay_ms(self) -> float:

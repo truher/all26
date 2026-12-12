@@ -6,7 +6,6 @@ from typing import override
 from cv2.typing import MatLike
 
 from app.camera.request_protocol import Request
-from app.decoder.mat_decoder import MatDecoder
 from app.util.timer import Timer
 
 
@@ -17,10 +16,6 @@ class FakeRequest(Request):
         """
         self.img = img
         self._fps = fps
-
-    @override
-    def decoder(self) -> MatDecoder:
-        return MatDecoder()
 
     @override
     def fps(self) -> float:

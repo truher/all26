@@ -2,15 +2,10 @@
 from typing import Any, Protocol
 
 from app.config.identity import Identity
-from app.decoder.decoder_protocol import Decoder
 
 
 class Config(Protocol):
     """Interface for camera config, with some defaults."""
-
-    def decoder(self) -> Decoder:
-        """Decoder for the format of this config."""
-        ...
 
     def extra_delay_ms(self) -> float:
         """Delay found using the camera delay tester, in milliseconds."""

@@ -3,6 +3,7 @@ import unittest
 from app.analysis.fake_analysis import FakeColorAnalysis, FakeMonoAnalysis
 from app.camera.fake_camera import FakeCamera
 from app.config.identity import Identity
+from app.decoder.mat_decoder import MatDecoder
 from app.interpreter.dual_interpreter import DualInterpreter
 from app.network.fake_network import FakeNetwork
 from app.util.timestamps import Timestamps
@@ -15,10 +16,12 @@ class DualInterpreterTest(unittest.TestCase):
         timestamps = Timestamps(network)
         analyzer_mono = FakeMonoAnalysis()
         analyzer_color = FakeColorAnalysis()
+        decoder = MatDecoder()
         interp = DualInterpreter(
             Identity.DEV,
             network,
             timestamps,
+            decoder,
             analyzer_mono,
             analyzer_color,
         )

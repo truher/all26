@@ -21,14 +21,13 @@ from app.camera.intrinsic import Intrinsic
 from app.camera.request_protocol import Request
 from app.camera.size import Size
 from app.config.identity import Identity
-from app.decoder.decoder_protocol import Decoder
 from app.util.timer import Timer
 
 
 class GMSLCamera(Camera):
     """Similar to V4L2Camera but specifically for the GMSL camera."""
 
-    def __init__(self, identity: Identity, num: int, decoder: Decoder) -> None:
+    def __init__(self, identity: Identity, num: int) -> None:
         print(f"[{datetime.now()}] " + "*** Camera: V4L2Camera")
 
         # first run the Waveshare setup script
@@ -94,8 +93,6 @@ class GMSLCamera(Camera):
 
         self._frames: Iterator[Frame] = iter(self._capture)
 
-        self._decoder = decoder
-
         self._timestamp: CaptureTimestamp = CaptureTimestamp(2.0, False, 1000)
 
         # nanoseconds just before the previous frame capture
@@ -126,7 +123,7 @@ class GMSLCamera(Camera):
         total_time_ms = (capture_start - self._frame_time) / 1000000
         self._frame_time = capture_start
         fps = 1000 / total_time_ms
-        return V4L2Request(frame, fps, self._decoder, self._timestamp)
+        return V4L2Request(frame, fps, self._timestamp)
 
     @override
     def stop(self) -> None:
@@ -150,17 +147,11 @@ class V4L2Request(Request):
         self,
         frame: Frame,
         fps: float,
-        decoder: Decoder,
         timestamp: CaptureTimestamp,
     ):
         self._frame = frame
         self._fps = fps
-        self._decoder = decoder
         self._timestamp = timestamp
-
-    @override
-    def decoder(self) -> Decoder:
-        return self._decoder
 
     @override
     def fps(self) -> float:

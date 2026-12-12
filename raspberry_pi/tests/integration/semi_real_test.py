@@ -13,6 +13,7 @@ from app.camera.fake_camera import FakeCamera
 from app.camera.size import Size
 from app.camera.v4l2_camera import V4L2Camera
 from app.config.identity import Identity
+from app.decoder.mat_decoder import MatDecoder
 from app.decoder.yuv420_decoder import Yuv420Decoder
 from app.interpreter.dual_interpreter import DualInterpreter
 from app.interpreter.interpreter_protocol import Interpreter
@@ -46,13 +47,14 @@ class SemiRealTest(unittest.TestCase):
         decoder = Yuv420Decoder(
             Size(sensor_width=540, sensor_height=960, width=540, height=960)
         )
-        camera: Camera = V4L2Camera(identity, 0, decoder)
+        camera: Camera = V4L2Camera(identity, 0)
         network: Network = RealNetwork(identity, done)
         timestamps = Timestamps(network)
         interpreter: Interpreter = DualInterpreter(
             identity,
             network,
             timestamps,
+            decoder,
             AprilTags(identity, camera, network),
             Balls(camera, network),
         )
@@ -83,10 +85,12 @@ class SemiRealTest(unittest.TestCase):
         camera: Camera = FakeCamera("images/tag_and_board.jpg", (1100, 620), -0.2)
         network: Network = RealNetwork(identity, done)
         timestamps = Timestamps(network)
+        decoder = MatDecoder()
         interpreter: Interpreter = DualInterpreter(
             identity,
             network,
             timestamps,
+            decoder,
             AprilTags(identity, camera, network),
             None,
         )
@@ -119,10 +123,12 @@ class SemiRealTest(unittest.TestCase):
 
         object_lower = np.array((0, 50, 100))
         object_higher = np.array((30, 255, 255))
+        decoder = MatDecoder()
         interpreter: Interpreter = DualInterpreter(
             identity,
             network,
             timestamps,
+            decoder,
             None,
             Blobs(camera, network, object_lower, object_higher),
         )
@@ -155,10 +161,12 @@ class SemiRealTest(unittest.TestCase):
 
         object_lower = np.array((0, 50, 100))
         object_higher = np.array((30, 255, 255))
+        decoder = MatDecoder()
         interpreter: Interpreter = DualInterpreter(
             identity,
             network,
             timestamps,
+            decoder,
             AprilTags(identity, camera, network),
             Blobs(camera, network, object_lower, object_higher),
         )

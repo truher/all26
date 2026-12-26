@@ -9,6 +9,7 @@ import org.team100.lib.hid.DriverXboxControl;
 import org.team100.lib.logging.LoggerFactory;
 import org.team100.lib.subsystems.swerve.commands.manual.DriveFieldRelative;
 import org.team100.lib.subsystems.swerve.kinodynamics.limiter.SwerveLimiter;
+import org.wpilib.driverstation.MatchState;
 import org.wpilib.system.RobotController;
 
 /**
@@ -42,6 +43,7 @@ public class Binder {
                         log,
                         machinery.m_swerveKinodynamics,
                         m_driver::velocity,
+                        MatchState::getAlliance,
                         machinery.m_drive,
                         limiter));
         machinery.m_subsystem.setDefaultCommand(machinery.m_subsystem.stop().withName("stop"));
@@ -73,6 +75,7 @@ public class Binder {
         ///
         /// Left bumper: rotate the robot to hit the target
 
+        @SuppressWarnings("unused")
         FeedbackR1 thetaFeedback = new FullStateFeedback(
                 log, 6, 0.1, true, 0.025, 0.25);
 

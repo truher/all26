@@ -12,7 +12,7 @@ sourceSets{
     }
     test {
         resources {
-            srcDir 'test/resources'
+            srcDir '../../lib/src/test/resources'
         }
     }
 }

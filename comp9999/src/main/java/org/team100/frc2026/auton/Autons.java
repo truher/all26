@@ -1,7 +1,5 @@
 package org.team100.frc2026.auton;
 
-import java.util.function.Consumer;
-
 import org.team100.frc2026.robot.Machinery;
 import org.team100.lib.config.AnnotatedCommand;
 import org.team100.lib.config.AutonChooser;
@@ -58,45 +56,44 @@ public class Autons {
                 machinery.m_swerveKinodynamics,
                 controller,
                 machinery));
-            m_autonChooser.add(new IntakeOutakeLTrench(
+        m_autonChooser.add(new IntakeOutakeLTrench(
                 log,
                 machinery.m_swerveKinodynamics,
                 controller,
                 machinery));
-            m_autonChooser.add(new IntakeOutakeRTrench(
+        m_autonChooser.add(new IntakeOutakeRTrench(
                 log,
                 machinery.m_swerveKinodynamics,
                 controller,
                 machinery));
-            m_autonChooser.add(new IntakeOutakeHopper(
+        m_autonChooser.add(new IntakeOutakeHopper(
                 log,
                 machinery.m_swerveKinodynamics,
                 controller,
                 machinery));
-            m_autonChooser.add(new IntakeOutakeRTrenchReturn(
+        m_autonChooser.add(new IntakeOutakeRTrenchReturn(
                 log,
                 machinery.m_swerveKinodynamics,
                 controller,
                 machinery));
-            m_autonChooser.add(new IntakeOutakeHStartSwoop(
+        m_autonChooser.add(new IntakeOutakeHStartSwoop(
                 log,
                 machinery.m_swerveKinodynamics,
                 controller,
                 machinery));
-            m_autonChooser.add(new IntakeOutakeRStartSwoop(
+        m_autonChooser.add(new IntakeOutakeRStartSwoop(
                 log,
                 machinery.m_swerveKinodynamics,
                 controller,
                 machinery));
-            m_autonChooser.add(new IntakeOutakeLStartSwoop(
+        m_autonChooser.add(new IntakeOutakeLStartSwoop(
                 log,
                 machinery.m_swerveKinodynamics,
                 controller,
                 machinery));
 
-            
         // The following were from CVE in 2026
-             
+
     }
 
     public Command get() {
@@ -110,9 +107,9 @@ public class Autons {
         return m_autonChooser.get();
     }
 
-    public void onChange(Consumer<AnnotatedCommand> listener) {
-        m_autonChooser.onChange(listener);
-    }
+    // public void onChange(Consumer<AnnotatedCommand> listener) {
+    // m_autonChooser.onChange(listener);
+    // }
 
     public void close() {
         m_autonChooser.close();

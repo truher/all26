@@ -45,8 +45,8 @@ public class Robot extends TimedRobot100 {
         m_machinery = new Machinery(log, fieldLogger, m_robotLog.totalCurrentLog());
         m_binder = new Binder(log, m_machinery);
         m_autons = new Autons(log, m_machinery);
-        m_autoViz = new AutonVisualization(fieldLogger);
-        m_autons.onChange(m_autoViz::show);
+        m_autoViz = new AutonVisualization(fieldLogger, m_autons::getAnnotated);
+        // m_autons.onChange(m_autoViz::show);
         m_play = repeatingSequence(m_machinery.play());
         Prewarmer.init(m_machinery);
         System.out.printf("Total Logger Keys: %d\n", Logging.keyCount());
@@ -70,7 +70,7 @@ public class Robot extends TimedRobot100 {
         }
     }
 
-    ////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////
     //
     // INITIALIZERS, DO NOT CHANGE THESE
     //
@@ -94,6 +94,8 @@ public class Robot extends TimedRobot100 {
     @Override
     public void teleopInit() {
         CommandScheduler.getInstance().cancelAll();
+        // don't show the auton in teleop
+        m_autoViz.hide();
     }
 
     @Override
@@ -104,19 +106,17 @@ public class Robot extends TimedRobot100 {
         m_binder.close();
     }
 
-    ////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////
     //
     // EXIT: CLEAN UP
     //
 
     @Override
     public void disabledExit() {
-        // only show the auton when disabled
-        m_autoViz.clear();
         CommandScheduler.getInstance().cancelAll();
     }
 
-    /////////////////////////////////////////////////////////////////////
+    ////////////////////////////////////////////////////////////////////
     //
     // LEAVE ALL THESE EMPTY
     //
@@ -128,7 +128,7 @@ public class Robot extends TimedRobot100 {
     @Override
     public void disabledInit() {
         // show the auton again when disabling.
-        m_autoViz.show(m_autons.getAnnotated());
+        m_autoViz.show();
         // play music
         CommandScheduler.getInstance().schedule(m_play);
     }

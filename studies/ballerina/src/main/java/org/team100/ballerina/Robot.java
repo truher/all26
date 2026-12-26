@@ -10,6 +10,8 @@ import org.team100.lib.coherence.Takt;
 import org.team100.lib.experiments.Experiments;
 import org.team100.lib.hid.DriverXboxControl;
 import org.team100.lib.indicator.SolidIndicator;
+import org.team100.lib.localization.map.FieldSymmetry;
+import org.team100.lib.localization.map.FieldTagMap;
 import org.team100.lib.localization.simulation.ManualPose;
 import org.team100.lib.logging.LogPoller;
 import org.team100.lib.logging.LoggerFactory;
@@ -23,6 +25,7 @@ import org.team100.lib.visualization.Ball;
 import org.team100.lib.visualization.BallFactory;
 import org.wpilib.command2.CommandScheduler;
 import org.wpilib.command2.button.Trigger;
+import org.wpilib.driverstation.MatchState;
 import org.wpilib.framework.TimedRobot;
 import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.geometry.Pose2d;
@@ -45,10 +48,16 @@ public class Robot extends TimedRobot {
         LoggerFactory rootLogger = Logging.root();
         TotalCurrentLog currentLog = new TotalCurrentLog(rootLogger);
         m_controller = new DriverXboxControl(rootLogger, 0);
-        m_pose = new ManualPose(fieldLogger, m_controller::velocity, new Pose2d(6, 4, Rotation2d.ZERO));
+        m_pose = new ManualPose(fieldLogger, MatchState::getAlliance, m_controller::velocity,
+                new Pose2d(6, 4, Rotation2d.ZERO));
+        FieldTagMap layout = new FieldTagMap();
+
+        FieldSymmetry symmetry = FieldSymmetry.get(
+                layout.length(), layout.width(), MatchState::getAlliance);
         // use the 2026 target selector
         Supplier<Optional<Translation2d>> target = () -> {
             return FieldConstants2026.TARGET(
+                    symmetry.alliance(),
                     m_pose.getState().translation());
         };
         // use the 2026 targeting table
@@ -61,7 +70,7 @@ public class Robot extends TimedRobot {
                 new CanId(0),
                 new CanId(0),
                 CANPort.CAN_S0,
-                targeter::forRange,
+                x -> targeter.forRange(MatchState.getAlliance(), x),
                 m_pose::getState,
                 target);
         m_indicator = new SolidIndicator(new RoboRioChannel(0), 40);
